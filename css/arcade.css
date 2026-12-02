@@ -354,3 +354,62 @@
   60% { transform: translate(-4px, -2px); }
   80% { transform: translate(4px, 2px); }
 }
+
+@media (max-width: 640px) {
+  .modal-arcade .modal-header {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 9px 10px;
+  }
+
+  .arcade-tabs {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .arcade-tab {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .mole-hud {
+    padding: 6px 8px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .hud-badges {
+    min-width: 0;
+  }
+
+  .arcade-stage {
+    height: min(268px, 40dvh);
+  }
+
+  .lawn {
+    padding: 8px;
+    gap: 7px;
+  }
+
+  .hole-key {
+    display: none;
+  }
+
+  .mole-wrap {
+    width: 54px;
+    height: 54px;
+  }
+
+  .mole-sprite {
+    width: 52px;
+    height: 52px;
+  }
+
+  .mole-legend {
+    font-size: 11px;
+    gap: 6px;
+    padding: 6px 8px;
+  }
+}

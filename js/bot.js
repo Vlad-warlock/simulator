@@ -53,10 +53,11 @@ let currentEmotion = 'idle';
 let tourActive = false;
 
 function clampPoint(x, y) {
-  const pad = 42;
+  const pad = window.innerWidth <= 640 ? 32 : 42;
+  const maxY = window.innerWidth <= 980 ? window.innerHeight - 92 : window.innerHeight - 64;
   return {
     x: Math.max(pad, Math.min(window.innerWidth - pad, x)),
-    y: Math.max(66, Math.min(window.innerHeight - 64, y))
+    y: Math.max(66, Math.min(Math.max(80, maxY), y))
   };
 }
 

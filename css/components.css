@@ -420,3 +420,65 @@
   align-items: center;
   gap: 8px;
 }
+
+@media (max-width: 640px) {
+  .slot-body {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .arcade-cabinet {
+    padding: 8px;
+  }
+
+  .cabinet-marquee {
+    font-size: 11px;
+    padding: 4px 7px;
+    margin-bottom: 7px;
+  }
+
+  .reels-bezel {
+    gap: 5px;
+    padding: 6px;
+  }
+
+  .reel {
+    height: 60px;
+  }
+
+  .reel img {
+    width: 46px;
+    height: 46px;
+  }
+
+  .lever-btn {
+    width: 44px;
+    height: 78px;
+  }
+
+  .lever-img {
+    width: 36px;
+    height: 58px;
+  }
+
+  .line-gutter {
+    width: 32px;
+    padding: 8px 5px 8px 3px;
+    font-size: 11.5px;
+  }
+
+  .code-highlight,
+  .code-textarea {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+
+  .editor-footer {
+    height: auto;
+    min-height: 32px;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    gap: 4px;
+    font-size: 11px;
+  }
+}
