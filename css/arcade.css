@@ -356,10 +356,24 @@
 }
 
 @media (max-width: 640px) {
+  #moleModal.modal-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .modal-arcade {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+
   .modal-arcade .modal-header {
     flex-wrap: wrap;
     gap: 6px;
-    padding: 9px 10px;
+    padding: 8px 10px;
   }
 
   .arcade-tabs {
@@ -374,6 +388,15 @@
     font-size: 12px;
   }
 
+  .modal-arcade .modal-body {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+    overflow: hidden;
+  }
+
   .mole-hud {
     padding: 6px 8px;
     gap: 6px;
@@ -384,13 +407,15 @@
     min-width: 0;
   }
 
-  .arcade-stage {
-    height: min(268px, 40dvh);
+  .modal-arcade .arcade-stage {
+    flex: 1;
+    min-height: 0;
+    height: auto;
   }
 
   .lawn {
     padding: 8px;
-    gap: 7px;
+    gap: 8px;
   }
 
   .hole-key {
@@ -398,13 +423,13 @@
   }
 
   .mole-wrap {
-    width: 54px;
-    height: 54px;
+    width: min(76px, 20vw);
+    height: min(76px, 20vw);
   }
 
   .mole-sprite {
-    width: 52px;
-    height: 52px;
+    width: min(72px, 19vw);
+    height: min(72px, 19vw);
   }
 
   .mole-legend {

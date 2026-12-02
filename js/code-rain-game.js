@@ -4,13 +4,10 @@ import { spawnSparks } from './fx.js';
 import { showMemeFromPool } from './meme-overlay.js';
 import { unlockAchievement } from './achievements.js';
 
-const LOGICAL_W = 460;
-const LOGICAL_H = 316;
 const ROUND_SECONDS = 15;
 const MAX_TIME_MS = ROUND_SECONDS * 1000;
 const PADDLE_W = 98;
 const PADDLE_H = 22;
-const PADDLE_Y = LOGICAL_H - 34;
 
 const TOKEN_POOL = {
   valid: ['<form>', 'required', ':valid', 'fetch()', '<input>', 'JSON.parse'],
@@ -32,6 +29,10 @@ export function createCodeRainGame({
   const ctx = canvasEl.getContext('2d');
   const keys = { left: false, right: false };
 
+  let logicalW = 460;
+  let logicalH = 316;
+  const getPaddleY = () => logicalH - 34;
+
   let rafId = null;
   let active = false;
   let startedAt = 0;
@@ -45,8 +46,8 @@ export function createCodeRainGame({
   let flashRed = 0;
 
   const paddle = {
-    x: LOGICAL_W / 2,
-    targetX: LOGICAL_W / 2,
+    x: logicalW / 2,
+    targetX: logicalW / 2,
     vx: 0,
     tilt: 0,
     squash: 0,
@@ -57,9 +58,14 @@ export function createCodeRainGame({
   let popups = [];
 
   function syncCanvasDpr() {
+    const rect = canvasEl.getBoundingClientRect();
+    if (rect.width >= 240 && rect.height >= 200) {
+      logicalW = Math.round(rect.width);
+      logicalH = Math.round(rect.height);
+    }
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const needW = Math.round(LOGICAL_W * dpr);
-    const needH = Math.round(LOGICAL_H * dpr);
+    const needW = Math.round(logicalW * dpr);
+    const needH = Math.round(logicalH * dpr);
     if (canvasEl.width !== needW || canvasEl.height !== needH) {
       canvasEl.width = needW;
       canvasEl.height = needH;
@@ -107,26 +113,26 @@ export function createCodeRainGame({
 
   function drawBackground() {
     ctx.fillStyle = '#08101f';
-    ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+    ctx.fillRect(0, 0, logicalW, logicalH);
 
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.07)';
     ctx.lineWidth = 1;
-    for (let x = 24; x < LOGICAL_W; x += 36) {
+    for (let x = 24; x < logicalW; x += 36) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
-      ctx.lineTo(x, LOGICAL_H);
+      ctx.lineTo(x, logicalH);
       ctx.stroke();
     }
-    for (let y = 24; y < LOGICAL_H; y += 36) {
+    for (let y = 24; y < logicalH; y += 36) {
       ctx.beginPath();
       ctx.moveTo(0, y);
-      ctx.lineTo(LOGICAL_W, y);
+      ctx.lineTo(logicalW, y);
       ctx.stroke();
     }
 
     if (flashRed > 0.01) {
       ctx.fillStyle = `rgba(244, 63, 94, ${(flashRed * 0.28).toFixed(3)})`;
-      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+      ctx.fillRect(0, 0, logicalW, logicalH);
     }
   }
 
@@ -155,7 +161,7 @@ export function createCodeRainGame({
 
   function drawPaddle() {
     ctx.save();
-    ctx.translate(paddle.x, PADDLE_Y);
+    ctx.translate(paddle.x, getPaddleY());
     ctx.rotate(paddle.tilt);
     const sx = 1 + paddle.squash * 0.14;
     const sy = 1 - paddle.squash * 0.18;
@@ -198,23 +204,23 @@ export function createCodeRainGame({
 
   function drawShowcase() {
     syncCanvasDpr();
-    paddle.x = LOGICAL_W / 2;
+    paddle.x = logicalW / 2;
     paddle.tilt = 0;
     paddle.squash = 0;
     drawBackground();
 
     const samples = [
-      { x: 96, y: 78, w: 84, h: 26, kind: 'valid', label: '<form>' },
-      { x: 230, y: 120, w: 112, h: 26, kind: 'gold', label: '200 OK · НБУ' },
-      { x: 356, y: 84, w: 94, h: 26, kind: 'bug', label: '404 Error' }
+      { x: Math.round(logicalW * 0.21), y: Math.round(logicalH * 0.26), w: 80, h: 26, kind: 'valid', label: '<form>' },
+      { x: Math.round(logicalW * 0.50), y: Math.round(logicalH * 0.40), w: 108, h: 26, kind: 'gold', label: '200 OK · НБУ' },
+      { x: Math.round(logicalW * 0.79), y: Math.round(logicalH * 0.28), w: 90, h: 26, kind: 'bug', label: '404 Error' }
     ];
     samples.forEach(drawToken);
     drawPaddle();
 
     ctx.fillStyle = 'rgba(148, 163, 184, 0.92)';
-    ctx.font = '600 12px "Segoe UI", sans-serif';
+    ctx.font = '600 11.5px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Лови валідні теги мишкою або ← → · Уникай багів 404', LOGICAL_W / 2, 216);
+    ctx.fillText('Лови валідні теги · Уникай багів 404', logicalW / 2, getPaddleY() - 54);
   }
 
   function spawnToken() {
@@ -229,9 +235,9 @@ export function createCodeRainGame({
     const w = Math.max(70, Math.ceil(ctx.measureText(label).width) + 22);
     const margin = w / 2 + 12;
 
-    let x = margin + Math.random() * (LOGICAL_W - margin * 2);
+    let x = margin + Math.random() * Math.max(20, logicalW - margin * 2);
     for (let attempt = 0; attempt < 4; attempt++) {
-      const candidate = margin + Math.random() * (LOGICAL_W - margin * 2);
+      const candidate = margin + Math.random() * Math.max(20, logicalW - margin * 2);
       const clash = tokens.some((t) => t.y < 64 && Math.abs(t.x - candidate) < (t.w + w) * 0.55);
       x = candidate;
       if (!clash) break;
@@ -252,13 +258,14 @@ export function createCodeRainGame({
   function canvasToClient(lx, ly) {
     const r = canvasEl.getBoundingClientRect();
     return {
-      x: r.left + (lx / LOGICAL_W) * r.width,
-      y: r.top + (ly / LOGICAL_H) * r.height
+      x: r.left + (lx / logicalW) * r.width,
+      y: r.top + (ly / logicalH) * r.height
     };
   }
 
   function handleCatch(tok) {
-    const screenPt = canvasToClient(tok.x, PADDLE_Y - 8);
+    const paddleY = getPaddleY();
+    const screenPt = canvasToClient(tok.x, paddleY - 8);
     paddle.squash = 1;
 
     if (tok.kind === 'bug') {
@@ -272,7 +279,7 @@ export function createCodeRainGame({
       onShake?.();
       spawnSparks(screenPt.x, screenPt.y, '#f43f5e', 14);
       const bombTxt = res.lost > 0 ? '-1 🪙 💥 -3с!' : '-3 🧩 💥 -3с!';
-      popups.push({ x: tok.x, y: PADDLE_Y - 18, text: bombTxt, color: '#fda4af', alpha: 1 });
+      popups.push({ x: tok.x, y: paddleY - 18, text: bombTxt, color: '#fda4af', alpha: 1 });
       botTriggerMeme('moleBomb');
       updateHud(rem / MAX_TIME_MS);
       if (rem <= 0) finishRound();
@@ -304,7 +311,7 @@ export function createCodeRainGame({
     spawnSparks(screenPt.x, screenPt.y, sparkColor, res.minted > 0 ? 15 : 9);
     popups.push({
       x: tok.x,
-      y: PADDLE_Y - 18,
+      y: paddleY - 18,
       text,
       color: res.minted > 0 || tok.kind === 'gold' || comboBonus ? '#fde68a' : '#67e8f9',
       alpha: 1
@@ -354,23 +361,24 @@ export function createCodeRainGame({
     } else if (paddle.pointerControl) {
       paddle.x += (paddle.targetX - paddle.x) * Math.min(1, dt * 18);
     }
-    paddle.x = Math.max(PADDLE_W / 2 + 6, Math.min(LOGICAL_W - PADDLE_W / 2 - 6, paddle.x));
+    paddle.x = Math.max(PADDLE_W / 2 + 6, Math.min(logicalW - PADDLE_W / 2 - 6, paddle.x));
     paddle.vx = (paddle.x - prevX) / Math.max(0.001, dt);
     paddle.tilt += (Math.max(-0.14, Math.min(0.14, paddle.vx * 0.00028)) - paddle.tilt) * Math.min(1, dt * 16);
     paddle.squash = Math.max(0, paddle.squash - dt * 5.2);
     flashRed = Math.max(0, flashRed - dt * 3.2);
 
+    const paddleY = getPaddleY();
     const alive = [];
     for (const tok of tokens) {
       tok.y += tok.vy * dt;
-      const hitY = tok.y + tok.h / 2 >= PADDLE_Y - PADDLE_H / 2 && tok.y - tok.h / 2 <= PADDLE_Y + PADDLE_H / 2;
+      const hitY = tok.y + tok.h / 2 >= paddleY - PADDLE_H / 2 && tok.y - tok.h / 2 <= paddleY + PADDLE_H / 2;
       const hitX = Math.abs(tok.x - paddle.x) <= (PADDLE_W + tok.w) * 0.48;
       if (hitY && hitX) {
         handleCatch(tok);
         if (!active) return;
         continue;
       }
-      if (tok.y - tok.h / 2 > LOGICAL_H + 10) {
+      if (tok.y - tok.h / 2 > logicalH + 10) {
         if (tok.kind !== 'bug' && combo > 0) {
           combo = 0;
         }
@@ -419,8 +427,8 @@ export function createCodeRainGame({
     flashRed = 0;
     tokens = [];
     popups = [];
-    paddle.x = LOGICAL_W / 2;
-    paddle.targetX = LOGICAL_W / 2;
+    paddle.x = logicalW / 2;
+    paddle.targetX = logicalW / 2;
     paddle.tilt = 0;
     paddle.squash = 0;
     const now = performance.now();
@@ -446,7 +454,7 @@ export function createCodeRainGame({
   function setPointerClientX(clientX) {
     const r = canvasEl.getBoundingClientRect();
     if (r.width <= 0) return;
-    paddle.targetX = ((clientX - r.left) / r.width) * LOGICAL_W;
+    paddle.targetX = ((clientX - r.left) / r.width) * logicalW;
     paddle.pointerControl = true;
   }
 
