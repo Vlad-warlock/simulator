@@ -219,7 +219,7 @@ export function buildCleanSampleSrcdoc() {
 <body>
   <div class="card">
     <h2>Реєстрація на курс</h2>
-    <form onsubmit="return false;">
+    <form method="dialog">
       <label>Ім’я та прізвище<input type="text" placeholder="Олена Коваль" required></label>
       <label>Email<input type="email" placeholder="olena@school.ua" required></label>
       <label>Телефон<input type="tel" placeholder="+380971234567" pattern="^\\+380[0-9]{9}$" required></label>
