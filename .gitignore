@@ -1,0 +1,10 @@
+_TO_DELETE/
+blender/
+concepts/
+start.bat
+
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

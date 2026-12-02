@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="gooseBody" cx="34%" cy="28%" r="74%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="62%" stop-color="#dbeafe"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </radialGradient>
+    <linearGradient id="beakGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="60%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#c2410c"/>
+    </linearGradient>
+    <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <filter id="gooseGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Cyber Jetpack Wings -->
+  <path d="M68 148 L22 122 L38 166 L76 176 Z" fill="url(#wingGrad)" stroke="#22d3ee" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M188 148 L234 122 L218 166 L180 176 Z" fill="url(#wingGrad)" stroke="#22d3ee" stroke-width="3.5" stroke-linejoin="round"/>
+  <line x1="34" y1="138" x2="62" y2="152" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" filter="url(#gooseGlow)"/>
+  <line x1="222" y1="138" x2="194" y2="152" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" filter="url(#gooseGlow)"/>
+
+  <!-- Goose Body + Neck + Head -->
+  <ellipse cx="128" cy="176" rx="58" ry="42" fill="url(#gooseBody)"/>
+  <path d="M90 162 C86 106, 86 48, 128 48 C170 48, 170 106, 166 162 Z" fill="url(#gooseBody)"/>
+
+  <!-- Subtle 3D Specular Highlight -->
+  <path d="M108 62 C116 54, 136 54, 144 62" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Cool Cyber Sunglasses -->
+  <g>
+    <rect x="82" y="72" width="42" height="26" rx="7" fill="#090e1a" stroke="#22d3ee" stroke-width="2.5"/>
+    <rect x="132" y="72" width="42" height="26" rx="7" fill="#090e1a" stroke="#22d3ee" stroke-width="2.5"/>
+    <rect x="122" y="79" width="12" height="6" rx="2" fill="#22d3ee"/>
+    <!-- Lens Gleam -->
+    <path d="M90 78 L104 78 L96 92 L88 92 Z" fill="#67e8f9" opacity="0.55"/>
+    <path d="M140 78 L154 78 L146 92 L138 92 Z" fill="#67e8f9" opacity="0.55"/>
+  </g>
+
+  <!-- 3D Orange Beak -->
+  <path d="M106 106 C106 96, 150 96, 154 108 C158 122, 138 130, 118 128 C106 127, 102 118, 106 106 Z" fill="url(#beakGrad)" stroke="#9a3412" stroke-width="2"/>
+  <path d="M114 106 Q132 103 144 108" fill="none" stroke="#fde68a" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- Cyan Collar & Thruster -->
+  <rect x="98" y="142" width="60" height="10" rx="5" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+  <ellipse cx="128" cy="222" rx="30" ry="6" fill="#22d3ee" opacity="0.6" filter="url(#gooseGlow)"/>
+</svg>
