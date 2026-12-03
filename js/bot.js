@@ -3,6 +3,7 @@ import { createAnticsEngine, createStickyNote, spawnBitTrail } from './bot-antic
 import { escapeHtml } from './utils.js';
 import { spawnSparks } from './fx.js';
 import { showRandomChaosMeme } from './meme-overlay.js';
+import { isMobileCodeView, showEditorBanner, hideEditorBanner } from './mobile-shell.js';
 
 export { REACTIONS };
 
@@ -53,6 +54,18 @@ let currentEmotion = 'idle';
 let tourActive = false;
 let codingUntil = 0;
 let editorFocused = false;
+
+export function syncMobileBotMode(view) {
+  const activeView = view ?? document.getElementById('workspace')?.dataset.mobileView;
+  const suppress = window.innerWidth <= 980 && activeView === 'code';
+  botEl?.classList.toggle('mobile-suppressed', suppress);
+  if (suppress) {
+    antics?.cancelAll();
+    hideBubble();
+  } else {
+    hideEditorBanner();
+  }
+}
 
 function isUserCoding() {
   return editorFocused || performance.now() < codingUntil;
@@ -164,6 +177,13 @@ export function botSay(text, options = {}) {
   if (!bubbleEl || !botEl) return;
   const { emotion = null, sticker = null, duration = 5000, pinnableHint = false } = options;
   if (emotion) setBotEmotion(emotion, duration > 0 ? duration : 0);
+  if (isMobileCodeView()) {
+    const avatarSrc = isByteVariant(currentModel)
+      ? (EMOTION_SPRITES[emotion] || EMOTION_SPRITES.idle)
+      : MODEL_SPRITES[currentModel];
+    showEditorBanner(text, { avatarSrc, sticker, duration });
+    return;
+  }
 
   const stickerHtml = sticker
     ? `<div class="meme-sticker meme-${escapeHtml(sticker.accent || 'cyan')}">
@@ -277,7 +297,7 @@ function scheduleNextChaos() {
   const delayMs = 25000 + Math.random() * 13000;
   chaosTimer = setTimeout(() => {
     const readingHint = bubbleEl?.classList.contains('visible') && bubbleEl?.classList.contains('has-actions');
-    if (!tourActive && !isDragging && !isParked && !isUserCoding() && !readingHint && antics && !antics.isBusy()) {
+    if (!tourActive && !isDragging && !isParked && !isUserCoding() && !isMobileCodeView() && !readingHint && antics && !antics.isBusy()) {
       if (dockEl) dockEl.classList.remove('docked');
       if (dockStatusEl) dockStatusEl.textContent = 'У польоті, стежу осторонь 🪿';
       antics.runRandomAntic();
@@ -458,6 +478,7 @@ export function initBot({ botElement, dockElement, dockStatusElement, getCoins, 
   }
 
   window.addEventListener('resize', () => {
+    syncMobileBotMode();
     if (isParked) {
       const pt = getDockPoint();
       pos.x = pt.x;
@@ -469,6 +490,7 @@ export function initBot({ botElement, dockElement, dockStatusElement, getCoins, 
     }
   });
 
+  syncMobileBotMode();
   scheduleNextChaos();
   requestAnimationFrame(animate);
 }

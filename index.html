@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Код-Автомат: Збери Форму</title>
   <link rel="icon" type="image/png" href="./assets/bot-idle.png">
-  <link rel="stylesheet" href="./css/tokens.css?v=9">
-  <link rel="stylesheet" href="./css/layout.css?v=9">
-  <link rel="stylesheet" href="./css/components.css?v=9">
-  <link rel="stylesheet" href="./css/preview.css?v=9">
-  <link rel="stylesheet" href="./css/modals.css?v=9">
-  <link rel="stylesheet" href="./css/arcade.css?v=11">
-  <link rel="stylesheet" href="./css/profiles.css?v=9">
+  <link rel="stylesheet" href="./css/tokens.css?v=10">
+  <link rel="stylesheet" href="./css/layout.css?v=10">
+  <link rel="stylesheet" href="./css/components.css?v=10">
+  <link rel="stylesheet" href="./css/preview.css?v=10">
+  <link rel="stylesheet" href="./css/modals.css?v=10">
+  <link rel="stylesheet" href="./css/arcade.css?v=12">
+  <link rel="stylesheet" href="./css/profiles.css?v=10">
 </head>
 <body>
   <div class="app-shell">
@@ -52,6 +52,7 @@
         <button id="profileBtn" class="hud-btn profile-hud-btn" type="button" title="Профіль учня, перемикання та резервні копії">👤 Гість</button>
         <button id="tourBtn" class="hud-btn" type="button" title="Інтерактивний гайд від Байта">❓ Гайд</button>
         <button id="soundBtn" class="hud-btn sound-btn" type="button" title="Увімкнути або вимкнути звук" aria-label="Перемкнути звук">🔊</button>
+        <button id="hudMoreBtn" class="hud-btn hud-more-btn" type="button" aria-expanded="false" title="Показати або згорнути панель інструментів">⋯</button>
       </div>
     </header>
 
@@ -123,18 +124,50 @@
               <button class="tab-btn" data-tab="js" type="button" role="tab" aria-selected="false">JS</button>
             </div>
             <span class="panel-meta" id="activeTabMeta">index.html (тіло форми)</span>
+            <button id="quickPreviewBtn" class="btn-ghost mobile-only-btn" type="button" title="Швидко переглянути сайт">👁️ Прев’ю</button>
+          </div>
+
+          <div class="editor-bot-banner hidden" id="editorBotBanner" role="status" aria-live="polite">
+            <img class="editor-bot-avatar" id="editorBotAvatar" src="./assets/bot-idle.png" alt="">
+            <div class="editor-bot-content">
+              <div class="editor-bot-sticker hidden" id="editorBotSticker"></div>
+              <div class="editor-bot-text" id="editorBotText"></div>
+            </div>
+            <button class="editor-bot-close" id="editorBotClose" type="button" aria-label="Закрити підказку">✕</button>
           </div>
 
           <div class="editor-body" id="editorDropZone">
             <div class="line-gutter" id="lineGutter" aria-hidden="true">1</div>
             <div class="editor-stage">
               <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
-              <textarea class="code-textarea" id="codeEditor" spellcheck="false" aria-label="Редактор коду"></textarea>
+              <textarea class="code-textarea" id="codeEditor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Редактор коду"></textarea>
+            </div>
+          </div>
+
+          <div class="editor-quickbar" id="editorQuickbar" role="toolbar" aria-label="Швидкі символи коду">
+            <div class="quickbar-keys">
+              <button class="qkey" type="button" data-insert="  " title="Відступ (2 пробіли)">⇥</button>
+              <button class="qkey" type="button" data-insert="<">&lt;</button>
+              <button class="qkey" type="button" data-insert=">">&gt;</button>
+              <button class="qkey" type="button" data-insert="/">/</button>
+              <button class="qkey" type="button" data-insert="=">=</button>
+              <button class="qkey" type="button" data-insert="&quot;">"</button>
+              <button class="qkey" type="button" data-insert="{">{</button>
+              <button class="qkey" type="button" data-insert="}">}</button>
+              <button class="qkey" type="button" data-insert=";">;</button>
+              <button class="qkey" type="button" data-insert="(">(</button>
+              <button class="qkey" type="button" data-insert=")">)</button>
+              <button class="qkey" type="button" data-insert=":">:</button>
+            </div>
+            <div class="quickbar-actions">
+              <button class="qkey qkey-action" id="editorUndoBtn" type="button" title="Скасувати останню дію">↩️</button>
+              <button class="qkey qkey-action qkey-danger" id="editorDelLineBtn" type="button" title="Видалити поточний рядок">🗑️ Рядок</button>
+              <button class="qkey qkey-action qkey-done hidden" id="editorDoneBtn" type="button" title="Сховати клавіатуру">⌨️ Готово</button>
             </div>
           </div>
 
           <div class="editor-footer">
-            <span>Перетягни картку сюди, сайт оновиться сам</span>
+            <span class="editor-footer-hint">Перетягни картку сюди, сайт оновиться сам</span>
             <div class="editor-footer-right">
               <span id="cursorPos">Рядок 1, Кол 1</span>
               <button id="undoResetBtn" class="undo-btn hidden" type="button" title="Повернути код зі збереженого знімка">↩️ Відновити</button>
@@ -183,7 +216,7 @@
     <!-- Mobile Bottom Navigation -->
     <nav class="mobile-nav" aria-label="Навігація розділів">
       <button class="mobile-tab active" data-mobile-target="slot" type="button">🎰 Автомат</button>
-      <button class="mobile-tab" data-mobile-target="code" type="button">💻 Код</button>
+      <button class="mobile-tab" data-mobile-target="code" type="button">💻 Код <span class="mobile-tab-badge hidden" id="codeTabBadge">0</span></button>
       <button class="mobile-tab" data-mobile-target="preview" type="button">🌐 Сайт і Бот</button>
     </nav>
   </div>
@@ -460,6 +493,6 @@
     <div class="bot-thruster" aria-hidden="true"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=11"></script>
+  <script type="module" src="./js/app.js?v=12"></script>
 </body>
 </html>

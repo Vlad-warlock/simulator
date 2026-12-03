@@ -203,6 +203,10 @@
   cursor: grabbing;
 }
 
+.flying-bot.mobile-suppressed {
+  display: none !important;
+}
+
 .flying-bot-img {
   width: 68px;
   height: 68px;

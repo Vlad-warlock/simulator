@@ -9,6 +9,8 @@ const TAB_META = {
   js: 'script.js (події, localStorage, API НБУ)'
 };
 
+const MAX_UNDO_HISTORY = 40;
+
 export function createEditorPanel({
   editorEl,
   highlightEl,
@@ -18,23 +20,110 @@ export function createEditorPanel({
   tabMetaEl,
   resetBtn,
   undoBtn,
+  quickbarEl,
+  quickUndoBtn,
+  delLineBtn,
+  doneBtn,
   getState,
   getLevel,
   onCodeChange,
   onImmediateSave,
-  onOpenProfile
+  onOpenProfile,
+  onInsertedWhileHidden
 }) {
   let resetArmTimer = null;
   let lastResetSnap = null;
+  let lineHeights = [];
+  let lastInputPushAt = 0;
+  let lastSel = { start: 0, end: 0 };
+  const undoHistory = [];
+
+  const mirrorEl = document.createElement('div');
+  mirrorEl.setAttribute('aria-hidden', 'true');
+  mirrorEl.style.cssText = [
+    'position:absolute',
+    'left:-9999px',
+    'top:0',
+    'visibility:hidden',
+    'pointer-events:none',
+    'box-sizing:border-box',
+    'z-index:-1'
+  ].join(';');
+  editorEl.parentElement.appendChild(mirrorEl);
+
+  function rememberSelection() {
+    lastSel = {
+      start: editorEl.selectionStart ?? 0,
+      end: editorEl.selectionEnd ?? 0
+    };
+  }
+
+  function pushEditHistory(tab, value, start, end) {
+    const top = undoHistory[undoHistory.length - 1];
+    if (top && top.tab === tab && top.value === value) return;
+    undoHistory.push({ tab, value, start, end });
+    if (undoHistory.length > MAX_UNDO_HISTORY) undoHistory.shift();
+    updateQuickUndoState();
+  }
+
+  function updateQuickUndoState() {
+    if (quickUndoBtn) quickUndoBtn.disabled = undoHistory.length === 0;
+  }
+
+  function isWrapMode() {
+    return getComputedStyle(editorEl).whiteSpace.startsWith('pre-wrap');
+  }
+
+  function syncGutterHeights(lines) {
+    const cs = getComputedStyle(editorEl);
+    const baseLineH = parseFloat(cs.lineHeight) || 20;
+
+    if (!isWrapMode() || editorEl.clientWidth <= 0) {
+      lineHeights = lines.map(() => baseLineH);
+      gutterEl.innerHTML = lines.map((_, i) => `<div class="gutter-line">${i + 1}</div>`).join('');
+      return;
+    }
+
+    mirrorEl.style.width = `${editorEl.clientWidth}px`;
+    mirrorEl.style.padding = cs.padding;
+    mirrorEl.style.fontFamily = cs.fontFamily;
+    mirrorEl.style.fontSize = cs.fontSize;
+    mirrorEl.style.lineHeight = cs.lineHeight;
+    mirrorEl.style.tabSize = cs.tabSize;
+    mirrorEl.style.letterSpacing = cs.letterSpacing;
+    mirrorEl.style.fontVariantLigatures = cs.fontVariantLigatures;
+    mirrorEl.style.whiteSpace = cs.whiteSpace;
+    mirrorEl.style.overflowWrap = cs.overflowWrap;
+    mirrorEl.style.wordBreak = cs.wordBreak;
+
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < lines.length; i++) {
+      const row = document.createElement('div');
+      row.textContent = lines[i].length ? lines[i] : ' ';
+      frag.appendChild(row);
+    }
+    mirrorEl.replaceChildren(frag);
+
+    const measured = [];
+    const children = mirrorEl.children;
+    for (let i = 0; i < children.length; i++) {
+      measured.push(Math.max(baseLineH, children[i].getBoundingClientRect().height));
+    }
+    lineHeights = measured;
+    gutterEl.innerHTML = measured
+      .map((h, i) => `<div class="gutter-line" style="height:${h.toFixed(1)}px">${i + 1}</div>`)
+      .join('');
+    gutterEl.scrollTop = editorEl.scrollTop;
+  }
 
   function syncVisuals() {
     const val = editorEl.value;
     highlightEl.innerHTML = highlightCode(val, getState().activeTab);
-    const count = val.split('\n').length;
-    gutterEl.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n');
+    syncGutterHeights(val.split('\n'));
   }
 
   function updateCursorPos() {
+    rememberSelection();
     const before = editorEl.value.slice(0, editorEl.selectionStart);
     const lines = before.split('\n');
     cursorPosEl.textContent = `Рядок ${lines.length}, Кол ${lines[lines.length - 1].length + 1}`;
@@ -55,9 +144,67 @@ export function createEditorPanel({
     updateCursorPos();
   }
 
+  function applyEditorMutation(nextVal, nextStart, nextEnd, immediate = false) {
+    const st = getState();
+    pushEditHistory(st.activeTab, editorEl.value, lastSel.start, lastSel.end);
+    editorEl.value = nextVal;
+    st.code[st.activeTab] = nextVal;
+    editorEl.selectionStart = nextStart;
+    editorEl.selectionEnd = nextEnd;
+    syncVisuals();
+    updateCursorPos();
+    onCodeChange(immediate);
+  }
+
+  function insertQuickText(text) {
+    const start = editorEl.selectionStart ?? editorEl.value.length;
+    const end = editorEl.selectionEnd ?? editorEl.value.length;
+    const val = editorEl.value;
+    const nextVal = val.slice(0, start) + text + val.slice(end);
+    const caret = start + text.length;
+    applyEditorMutation(nextVal, caret, caret, false);
+  }
+
+  function deleteCurrentLine() {
+    const val = editorEl.value;
+    if (!val) return;
+    const pos = editorEl.selectionStart ?? 0;
+    const lineStart = val.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
+    let lineEnd = val.indexOf('\n', pos);
+    let removeFrom = lineStart;
+    let removeTo;
+    if (lineEnd !== -1) {
+      removeTo = lineEnd + 1;
+    } else {
+      removeTo = val.length;
+      if (lineStart > 0) removeFrom = lineStart - 1;
+    }
+    const nextVal = val.slice(0, removeFrom) + val.slice(removeTo);
+    const nextCaret = Math.min(removeFrom, nextVal.length);
+    applyEditorMutation(nextVal, nextCaret, nextCaret, true);
+  }
+
+  function performQuickUndo() {
+    const entry = undoHistory.pop();
+    updateQuickUndoState();
+    if (!entry) return;
+    const st = getState();
+    if (entry.tab !== st.activeTab) switchTab(entry.tab);
+    editorEl.value = entry.value;
+    st.code[st.activeTab] = entry.value;
+    const maxLen = entry.value.length;
+    editorEl.selectionStart = Math.min(entry.start ?? maxLen, maxLen);
+    editorEl.selectionEnd = Math.min(entry.end ?? maxLen, maxLen);
+    syncVisuals();
+    updateCursorPos();
+    onCodeChange(true);
+  }
+
   function insertAtCursor(item, sparkX, sparkY) {
     const st = getState();
     if (item.lang && item.lang !== st.activeTab) switchTab(item.lang);
+
+    pushEditHistory(st.activeTab, editorEl.value, editorEl.selectionStart ?? 0, editorEl.selectionEnd ?? 0);
 
     let start = editorEl.selectionStart ?? editorEl.value.length;
     let end = editorEl.selectionEnd ?? editorEl.value.length;
@@ -91,7 +238,13 @@ export function createEditorPanel({
     st.code[st.activeTab] = editorEl.value;
     const nextCaret = before.length + inserted.length;
     editorEl.selectionStart = editorEl.selectionEnd = nextCaret;
-    editorEl.focus();
+
+    const isEditorVisible = dropZoneEl.offsetParent !== null;
+    if (isEditorVisible) {
+      editorEl.focus();
+    } else {
+      onInsertedWhileHidden?.();
+    }
 
     syncVisuals();
     updateCursorPos();
@@ -111,12 +264,17 @@ export function createEditorPanel({
     let offset = 0;
     for (let i = 0; i < safeLine - 1; i++) offset += lines[i].length + 1;
 
-    const lineH = 20;
-    const targetScroll = Math.max(0, (safeLine - 3) * lineH);
+    syncGutterHeights(lines);
+    let lineTop = 0;
+    for (let i = 0; i < safeLine - 1; i++) lineTop += lineHeights[i] || 20;
+    const lineH = lineHeights[safeLine - 1] || 20;
+
+    const targetScroll = Math.max(0, lineTop - lineH * 2);
     editorEl.scrollTop = targetScroll;
     gutterEl.scrollTop = targetScroll;
     highlightEl.scrollTop = targetScroll;
     editorEl.setSelectionRange(offset, offset + (lines[safeLine - 1]?.length || 0));
+    updateCursorPos();
 
     const stage = editorEl.parentElement;
     let beacon = stage.querySelector('.editor-line-beacon');
@@ -125,8 +283,10 @@ export function createEditorPanel({
       beacon.className = 'editor-line-beacon';
       stage.appendChild(beacon);
     }
-    const topPx = 10 + (safeLine - 1) * lineH - editorEl.scrollTop;
+    const padTop = parseFloat(getComputedStyle(editorEl).paddingTop) || 10;
+    const topPx = padTop + lineTop - editorEl.scrollTop;
     beacon.style.top = `${topPx}px`;
+    beacon.style.height = `${lineH}px`;
     beacon.classList.remove('active');
     void beacon.offsetWidth;
     beacon.classList.add('active');
@@ -143,6 +303,7 @@ export function createEditorPanel({
   function restoreFromSnapshot(snap) {
     const st = getState();
     pushSnapshot('Перед відновленням', st.code, st.levelId);
+    pushEditHistory(st.activeTab, editorEl.value, lastSel.start, lastSel.end);
     st.code = { ...snap.code };
     editorEl.value = st.code[st.activeTab];
     syncVisuals();
@@ -153,11 +314,16 @@ export function createEditorPanel({
 
   editorEl.addEventListener('input', () => {
     const st = getState();
-    const prevLen = (st.code[st.activeTab] || '').length;
-    if (prevLen - editorEl.value.length > 35) {
+    const prevVal = st.code[st.activeTab] || '';
+    const now = performance.now();
+    if (prevVal.length - editorEl.value.length > 35) {
       pushSnapshot('Перед великим видаленням', st.code, st.levelId);
       undoBtn.classList.remove('hidden');
       botTriggerMeme('bigDelete');
+    }
+    if (now - lastInputPushAt > 900 || Math.abs(editorEl.value.length - prevVal.length) > 2) {
+      pushEditHistory(st.activeTab, prevVal, lastSel.start, lastSel.end);
+      lastInputPushAt = now;
     }
     st.code[st.activeTab] = editorEl.value;
     syncVisuals();
@@ -168,13 +334,7 @@ export function createEditorPanel({
   editorEl.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;
     e.preventDefault();
-    const start = editorEl.selectionStart;
-    const end = editorEl.selectionEnd;
-    editorEl.value = editorEl.value.slice(0, start) + '  ' + editorEl.value.slice(end);
-    editorEl.selectionStart = editorEl.selectionEnd = start + 2;
-    getState().code[getState().activeTab] = editorEl.value;
-    syncVisuals();
-    onCodeChange(false);
+    insertQuickText('  ');
   });
 
   editorEl.addEventListener('scroll', () => {
@@ -184,6 +344,46 @@ export function createEditorPanel({
   });
   editorEl.addEventListener('click', updateCursorPos);
   editorEl.addEventListener('keyup', updateCursorPos);
+  editorEl.addEventListener('select', rememberSelection);
+
+  if (typeof ResizeObserver !== 'undefined') {
+    let lastObservedW = 0;
+    const ro = new ResizeObserver(() => {
+      if (editorEl.clientWidth === lastObservedW) return;
+      lastObservedW = editorEl.clientWidth;
+      syncGutterHeights(editorEl.value.split('\n'));
+    });
+    ro.observe(editorEl);
+  }
+
+  function handleQuickAction(btn) {
+    if (!btn) return;
+    if (btn.dataset.insert !== undefined) {
+      insertQuickText(btn.dataset.insert);
+    } else if (btn === quickUndoBtn) {
+      performQuickUndo();
+    } else if (btn === delLineBtn) {
+      deleteCurrentLine();
+    } else if (btn === doneBtn) {
+      editorEl.blur();
+    }
+  }
+
+  if (quickbarEl) {
+    quickbarEl.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled) return;
+      e.preventDefault();
+      handleQuickAction(btn);
+    });
+    quickbarEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const btn = e.target.closest('button');
+      if (!btn || btn.disabled) return;
+      e.preventDefault();
+      handleQuickAction(btn);
+    });
+  }
 
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -235,6 +435,7 @@ export function createEditorPanel({
     resetBtn.textContent = 'Скинути';
     const snaps = pushSnapshot('Перед скиданням', st.code, st.levelId);
     lastResetSnap = snaps[0] || null;
+    pushEditHistory(st.activeTab, editorEl.value, lastSel.start, lastSel.end);
     st.code = { ...lvl.starterCode };
     editorEl.value = st.code[st.activeTab];
     syncVisuals();
@@ -247,6 +448,8 @@ export function createEditorPanel({
     if (lastResetSnap) restoreFromSnapshot(lastResetSnap);
     else onOpenProfile();
   });
+
+  updateQuickUndoState();
 
   return { syncVisuals, updateCursorPos, switchTab, insertAtCursor, restoreFromSnapshot, focusLine };
 }

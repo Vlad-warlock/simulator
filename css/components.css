@@ -419,13 +419,147 @@
   border-right: 1px solid var(--border);
   font-family: var(--font-mono);
   font-size: 12.5px;
-  line-height: 1.6;
+  line-height: 20px;
   color: #4b5d7a;
   text-align: right;
   user-select: none;
-  white-space: pre;
   overflow: hidden;
   flex-shrink: 0;
+}
+
+.gutter-line {
+  min-height: 20px;
+  line-height: 20px;
+}
+
+.editor-bot-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 10px;
+  background: linear-gradient(90deg, rgba(16, 24, 40, 0.98), rgba(22, 32, 51, 0.95));
+  border-bottom: 1px solid rgba(34, 211, 238, 0.35);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-main);
+  flex-shrink: 0;
+}
+
+.editor-bot-banner.hidden {
+  display: none;
+}
+
+.editor-bot-avatar {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.editor-bot-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.editor-bot-sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  margin-bottom: 3px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-family: var(--font-mono);
+}
+
+.editor-bot-sticker.hidden {
+  display: none;
+}
+
+.editor-bot-text {
+  word-break: break-word;
+}
+
+.editor-bot-close {
+  padding: 2px 6px;
+  min-height: 24px;
+  font-size: 11px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.editor-quickbar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  background: #0b1222;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.quickbar-keys {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.quickbar-keys::-webkit-scrollbar {
+  display: none;
+}
+
+.quickbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.qkey {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  color: var(--text-main);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.qkey:active {
+  background: rgba(34, 211, 238, 0.2);
+  border-color: var(--accent-cyan);
+}
+
+.qkey-action {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  padding: 0 9px;
+}
+
+.qkey-danger {
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.4);
+  background: rgba(244, 63, 94, 0.1);
+}
+
+.qkey-done {
+  color: var(--accent-cyan);
+  border-color: rgba(34, 211, 238, 0.45);
+  background: rgba(34, 211, 238, 0.14);
+}
+
+.qkey.hidden {
+  display: none;
 }
 
 .editor-stage {
@@ -446,6 +580,7 @@
   font-size: 12.5px;
   line-height: 1.6;
   tab-size: 2;
+  font-variant-ligatures: none;
   white-space: pre;
   overflow: auto;
   border: none;
@@ -504,7 +639,58 @@
   gap: 8px;
 }
 
+@media (max-width: 980px) {
+  .line-gutter {
+    width: 30px;
+    padding: 8px 4px 8px 2px;
+    font-size: 11.5px;
+    line-height: 24px;
+  }
+
+  .gutter-line {
+    min-height: 24px;
+    line-height: 24px;
+  }
+
+  .code-highlight,
+  .code-textarea {
+    padding: 8px 10px;
+    font-size: 16px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: break-word;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .editor-quickbar {
+    display: flex;
+  }
+
+  .editor-footer-hint {
+    display: none;
+  }
+
+  .editor-footer {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 8px;
+    flex-wrap: nowrap;
+    font-size: 11px;
+  }
+
+  .editor-footer-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
 @media (max-width: 640px) {
+  #activeTabMeta {
+    display: none;
+  }
+
   .slot-body {
     padding: 8px;
     gap: 8px;
@@ -542,26 +728,5 @@
   .lever-img {
     width: 36px;
     height: 58px;
-  }
-
-  .line-gutter {
-    width: 32px;
-    padding: 8px 5px 8px 3px;
-    font-size: 11.5px;
-  }
-
-  .code-highlight,
-  .code-textarea {
-    padding: 8px 9px;
-    font-size: 12px;
-  }
-
-  .editor-footer {
-    height: auto;
-    min-height: 32px;
-    flex-wrap: wrap;
-    padding: 6px 8px;
-    gap: 4px;
-    font-size: 11px;
   }
 }

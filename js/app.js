@@ -1,5 +1,5 @@
 import { LEVELS, getLevelById, buildCleanSampleSrcdoc } from './levels.js';
-import { initBot, botSay, botFlyTo, flyCurveTo, botTriggerMeme, REACTIONS } from './bot.js';
+import { initBot, botSay, botFlyTo, flyCurveTo, botTriggerMeme, syncMobileBotMode, REACTIONS } from './bot.js';
 import { evaluateCode } from './evaluator.js';
 import { createSlotMachine, SPIN_COST } from './slot-machine.js?v=9';
 import { createArcadeModal } from './arcade-modal.js?v=11';
@@ -15,6 +15,7 @@ import { createTutorial } from './tutorial.js';
 import { saveRollingBackup, loadRollingBackup, pushSnapshot } from './code-guard.js';
 import { createProfileModal, getActiveStudent, syncActiveProfileSnapshot } from './profiles.js';
 import { createEditorPanel } from './editor-panel.js';
+import { createMobileShell } from './mobile-shell.js';
 
 const HINT_COST = 2;
 const STORAGE_KEY = 'kod_avtomat_state_v2';
@@ -169,10 +170,7 @@ function runEvaluation(showModal = false) {
 
 function pointByteToTarget(target, message, emotion = 'happy') {
   if (window.innerWidth <= 980) {
-    $('workspace').dataset.mobileView = 'code';
-    document.querySelectorAll('.mobile-tab').forEach((b) => {
-      b.classList.toggle('active', b.dataset.mobileTarget === 'code');
-    });
+    mobileShell.setMobileView('code');
   }
   const pt = target ? editorPanel.focusLine(target.lang, target.line) : null;
   if (pt) {
@@ -237,14 +235,20 @@ const adjustCoinsBy = (delta) => {
   persistState();
 };
 
+const mobileShell = createMobileShell({
+  editorEl,
+  onCodeViewVisible: () => editorPanel.syncVisuals(),
+  onQuickPreview: () => {
+    state.code[state.activeTab] = editorEl.value;
+    setPreviewMode('mine');
+    renderPreview();
+  },
+  onMobileViewChange: syncMobileBotMode
+});
+
 const tutorial = createTutorial({
   onReward: adjustCoinsBy,
-  onMobileSwitch: (target) => {
-    $('workspace').dataset.mobileView = target;
-    document.querySelectorAll('.mobile-tab').forEach((b) => {
-      b.classList.toggle('active', b.dataset.mobileTarget === target);
-    });
-  }
+  onMobileSwitch: mobileShell.setMobileView
 });
 
 initBot({
@@ -271,6 +275,10 @@ const editorPanel = createEditorPanel({
   tabMetaEl: $('activeTabMeta'),
   resetBtn: $('resetCodeBtn'),
   undoBtn: $('undoResetBtn'),
+  quickbarEl: $('editorQuickbar'),
+  quickUndoBtn: $('editorUndoBtn'),
+  delLineBtn: $('editorDelLineBtn'),
+  doneBtn: $('editorDoneBtn'),
   getState: () => state,
   getLevel: () => getLevelById(state.levelId),
   onCodeChange: (immediate) => {
@@ -283,7 +291,8 @@ const editorPanel = createEditorPanel({
     runEvaluation(false);
     flushPersist();
   },
-  onOpenProfile: () => profileModal.open()
+  onOpenProfile: () => profileModal.open(),
+  onInsertedWhileHidden: mobileShell.notifyHiddenCodeInsert
 });
 
 function populateLevelSelect() {
@@ -442,12 +451,6 @@ document.querySelectorAll('.modal-backdrop').forEach((bg) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') ['quizModal', 'shopModal', 'checkModal', 'profileModal'].forEach(closeModalById);
-});
-document.querySelectorAll('.mobile-tab').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    $('workspace').dataset.mobileView = btn.dataset.mobileTarget;
-    document.querySelectorAll('.mobile-tab').forEach((b) => b.classList.toggle('active', b === btn));
-  });
 });
 
 window.addEventListener('beforeunload', flushIfPending);
