@@ -1,16 +1,19 @@
 import { createMoleGame } from './mole-game.js';
 import { createCodeRainGame } from './code-rain-game.js';
+import { createBugFeatureGame } from './bug-feature-game.js';
+import { createSyntaxPuzzleGame } from './syntax-puzzle-game.js';
 import { playCoin } from './sound.js';
 
 export const SHARDS_PER_COIN = 4;
 const TAB_STORAGE_KEY = 'kod_avtomat_arcade_tab';
+const VALID_TABS = new Set(['bugfix', 'puzzle', 'mole', 'rain']);
 
 function loadSavedTab() {
   try {
     const val = localStorage.getItem(TAB_STORAGE_KEY);
-    return val === 'rain' ? 'rain' : 'mole';
+    return VALID_TABS.has(val) ? val : 'bugfix';
   } catch {
-    return 'mole';
+    return 'bugfix';
   }
 }
 
@@ -18,8 +21,12 @@ export function createArcadeModal({
   modalEl,
   dialogEl,
   tabBtns,
+  bugfixPane,
+  puzzlePane,
   molePane,
   rainPane,
+  bugfixLegend,
+  puzzleLegend,
   moleLegend,
   rainLegend,
   lawnEl,
@@ -113,14 +120,33 @@ export function createArcadeModal({
   };
 
   const games = {
+    bugfix: createBugFeatureGame({ ...shared, paneEl: bugfixPane }),
+    puzzle: createSyntaxPuzzleGame({ ...shared, paneEl: puzzlePane }),
     mole: createMoleGame({ ...shared, lawnEl }),
     rain: createCodeRainGame({ ...shared, canvasEl })
   };
 
+  const panes = {
+    bugfix: bugfixPane,
+    puzzle: puzzlePane,
+    mole: molePane,
+    rain: rainPane
+  };
+
+  const legends = {
+    bugfix: bugfixLegend,
+    puzzle: puzzleLegend,
+    mole: moleLegend,
+    rain: rainLegend
+  };
+
+  function stopAllGames() {
+    Object.values(games).forEach((g) => g.stop());
+  }
+
   function selectTab(nextTab) {
-    const target = nextTab === 'rain' ? 'rain' : 'mole';
-    games.mole.stop();
-    games.rain.stop();
+    const target = VALID_TABS.has(nextTab) ? nextTab : 'bugfix';
+    stopAllGames();
     activeTab = target;
 
     try {
@@ -135,10 +161,12 @@ export function createArcadeModal({
       btn.setAttribute('aria-selected', String(isSelected));
     });
 
-    molePane.classList.toggle('hidden', activeTab !== 'mole');
-    rainPane.classList.toggle('hidden', activeTab !== 'rain');
-    moleLegend.classList.toggle('hidden', activeTab !== 'mole');
-    rainLegend.classList.toggle('hidden', activeTab !== 'rain');
+    Object.entries(panes).forEach(([key, el]) => {
+      if (el) el.classList.toggle('hidden', key !== activeTab);
+    });
+    Object.entries(legends).forEach(([key, el]) => {
+      if (el) el.classList.toggle('hidden', key !== activeTab);
+    });
 
     renderShards(false);
     games[activeTab].activate();
@@ -150,8 +178,7 @@ export function createArcadeModal({
   }
 
   function close() {
-    games.mole.stop();
-    games.rain.stop();
+    stopAllGames();
     modalEl.classList.remove('open');
   }
 
@@ -181,6 +208,21 @@ export function createArcadeModal({
     if (e.code === 'Space' && !games[activeTab].isRunning()) {
       e.preventDefault();
       games[activeTab].start();
+      return;
+    }
+    if (activeTab === 'bugfix' && games.bugfix.isRunning()) {
+      if (e.key === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        games.bugfix.choose(false);
+      } else if (e.key === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        games.bugfix.choose(true);
+      }
+      return;
+    }
+    if (activeTab === 'puzzle' && games.puzzle.isRunning() && e.key === 'Backspace') {
+      e.preventDefault();
+      games.puzzle.undoLast();
       return;
     }
     if (activeTab === 'mole' && e.key >= '1' && e.key <= '9') {

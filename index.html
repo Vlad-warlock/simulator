@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Код-Автомат: Збери Форму</title>
   <link rel="icon" type="image/png" href="./assets/bot-idle.png">
-  <link rel="stylesheet" href="./css/tokens.css?v=3">
-  <link rel="stylesheet" href="./css/layout.css?v=3">
-  <link rel="stylesheet" href="./css/components.css?v=3">
-  <link rel="stylesheet" href="./css/preview.css?v=3">
-  <link rel="stylesheet" href="./css/modals.css?v=3">
-  <link rel="stylesheet" href="./css/arcade.css?v=3">
-  <link rel="stylesheet" href="./css/profiles.css?v=3">
+  <link rel="stylesheet" href="./css/tokens.css?v=4">
+  <link rel="stylesheet" href="./css/layout.css?v=4">
+  <link rel="stylesheet" href="./css/components.css?v=4">
+  <link rel="stylesheet" href="./css/preview.css?v=4">
+  <link rel="stylesheet" href="./css/modals.css?v=4">
+  <link rel="stylesheet" href="./css/arcade.css?v=4">
+  <link rel="stylesheet" href="./css/profiles.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -174,20 +174,22 @@
     </nav>
   </div>
 
-  <!-- Modal: Arcade Coin Farm (Whack-a-Mole + Code-Rain) -->
+  <!-- Modal: Arcade Coin Farm (Bug/Feature + Syntax Puzzle + Whack-a-Mole + Code-Rain) -->
   <div class="modal-backdrop" id="moleModal" role="dialog" aria-modal="true" aria-labelledby="moleModalTitle">
     <div class="modal modal-arcade" id="arcadeDialog">
       <div class="modal-header">
-        <div class="modal-title" id="moleModalTitle">🕹️ Аркада: Фарм монет</div>
+        <div class="modal-title" id="moleModalTitle"><img class="modal-title-icon" src="./assets/icons/icon-slot.png" alt=""> Аркада: Фарм монет</div>
         <div class="arcade-tabs" role="tablist" aria-label="Вибір міні-гри">
-          <button class="arcade-tab active" type="button" role="tab" aria-selected="true" data-game-tab="mole">🔨 Бий крота</button>
-          <button class="arcade-tab" type="button" role="tab" aria-selected="false" data-game-tab="rain">🌧️ Код-Дощ</button>
+          <button class="arcade-tab active" type="button" role="tab" aria-selected="true" data-game-tab="bugfix"><img src="./assets/icons/icon-bug-card.png" alt=""> Баг чи Фіча <span class="tab-bonus">x2</span></button>
+          <button class="arcade-tab" type="button" role="tab" aria-selected="false" data-game-tab="puzzle"><img src="./assets/icons/icon-puzzle.png" alt=""> Пазл <span class="tab-bonus">x2</span></button>
+          <button class="arcade-tab" type="button" role="tab" aria-selected="false" data-game-tab="mole"><img src="./assets/mole-normal.png" alt=""> Кріт</button>
+          <button class="arcade-tab" type="button" role="tab" aria-selected="false" data-game-tab="rain"><img src="./assets/icons/icon-cards.png" alt=""> Дощ</button>
         </div>
         <button class="btn-ghost" type="button" data-close-modal="moleModal" aria-label="Закрити">✕</button>
       </div>
       <div class="modal-body">
         <div class="mole-hud">
-          <span>⏱ <strong id="moleTimer">15с</strong></span>
+          <span>⏱ <strong id="moleTimer">25с</strong></span>
           <span>🪙 <strong id="moleEarned">0</strong></span>
           <div class="shard-meter" id="shardMeter" title="4 частинки = +1 монета">
             <div class="shard-segs" aria-hidden="true">
@@ -210,7 +212,9 @@
         </div>
 
         <div class="arcade-stage">
-          <div class="arcade-pane" id="molePane">
+          <div class="arcade-pane" id="bugfixPane"></div>
+          <div class="arcade-pane hidden" id="puzzlePane"></div>
+          <div class="arcade-pane hidden" id="molePane">
             <div class="lawn" id="lawn"></div>
           </div>
           <div class="arcade-pane hidden" id="rainPane">
@@ -218,7 +222,20 @@
           </div>
         </div>
 
-        <div class="mole-legend" id="moleLegend">
+        <div class="mole-legend" id="bugfixLegend">
+          <span class="legend-item">✅ Вірно: <strong>+2 🧩</strong></span>
+          <span class="legend-item">🔥 Серія ×3+: <strong>+3 🧩</strong></span>
+          <span class="legend-item">💥 Помилка: <strong>-1 🧩</strong></span>
+          <span class="legend-item">Керування: <strong>Свайп / A і D</strong></span>
+        </div>
+
+        <div class="mole-legend hidden" id="puzzleLegend">
+          <span class="legend-item">🧩 Рядок коду: <strong>+3 🧩</strong></span>
+          <span class="legend-item">🔥 Серія ×2+: <strong>+4 🧩 (+1 🪙)</strong></span>
+          <span class="legend-item">⌫ Скасувати: <strong>Backspace</strong></span>
+        </div>
+
+        <div class="mole-legend hidden" id="moleLegend">
           <span class="legend-item"><img src="./assets/mole-normal.png" alt="">Кріт: <strong>+1 🧩</strong></span>
           <span class="legend-item">🛡️ Танк (2x): <strong>+2 🧩</strong></span>
           <span class="legend-item"><img src="./assets/mole-gold.png" alt="">Золотий: <strong>+3 🧩</strong></span>
@@ -230,7 +247,7 @@
           <span class="legend-item">🧩 Код: <strong>+1 🧩</strong></span>
           <span class="legend-item">⚡ 200 OK: <strong>+3 🧩</strong></span>
           <span class="legend-item">💥 Баг 404: <strong>-3 🧩</strong></span>
-          <span class="legend-item">Керування: <strong>Мишка / ← →</strong></span>
+          <span class="legend-item">Керування: <strong>Мишка / A і D</strong></span>
         </div>
       </div>
     </div>
@@ -240,7 +257,7 @@
   <div class="modal-backdrop" id="checkModal" role="dialog" aria-modal="true" aria-labelledby="checkModalTitle">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title" id="checkModalTitle">Результат перевірки</div>
+        <div class="modal-title" id="checkModalTitle"><img class="modal-title-icon" src="./assets/icons/icon-shield.png" alt=""> Результат перевірки</div>
         <button class="btn-ghost" type="button" data-close-modal="checkModal" aria-label="Закрити">✕</button>
       </div>
       <div class="modal-body">
@@ -305,7 +322,7 @@
   <div class="modal-backdrop" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizModalTitle">
     <div class="modal quiz-modal-dialog">
       <div class="modal-header">
-        <div class="modal-title" id="quizModalTitle">🧠 Вікторина Байта</div>
+        <div class="modal-title" id="quizModalTitle"><img class="modal-title-icon" src="./assets/icons/icon-quiz.png" alt=""> Вікторина Байта</div>
         <button class="btn-ghost" type="button" data-close-modal="quizModal" aria-label="Закрити">✕</button>
       </div>
       <div class="modal-body">
@@ -355,7 +372,7 @@
   <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
     <div class="modal modal-profile">
       <div class="modal-header">
-        <div class="modal-title" id="profileModalTitle">👤 Вхід учня та захист коду</div>
+        <div class="modal-title" id="profileModalTitle"><img class="modal-title-icon" src="./assets/icons/icon-pin.png" alt=""> Вхід учня та захист коду</div>
         <button class="btn-ghost" type="button" data-close-modal="profileModal" aria-label="Закрити">✕</button>
       </div>
       <div class="modal-body">
@@ -414,6 +431,6 @@
     <div class="bot-thruster" aria-hidden="true"></div>
   </div>
 
-  <script type="module" src="./js/app.js?v=3"></script>
+  <script type="module" src="./js/app.js?v=4"></script>
 </body>
 </html>
