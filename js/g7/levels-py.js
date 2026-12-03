@@ -25,11 +25,11 @@ export const LEVELS_G7 = [
         {
           id: 'g7-b1-import-bug',
           lang: 'py',
-          tag: 'Імпорт (з багом)',
+          tag: 'Імпорт tkinter',
           isBuggy: true,
           helpsCriteria: [0],
           code: `from tkinter import\nimport mesagebox\n\nroot = Tk()`,
-          joke: 'Ой! Тут одразу дві помилки: після import нічого немає, а у messagebox пропущено "s" 👀'
+          joke: 'Модулі підключено, але чи точно все дописано без описок? 👀'
         },
         {
           id: 'g7-b1-junk',
@@ -48,7 +48,7 @@ export const LEVELS_G7 = [
           isBuggy: true,
           helpsCriteria: [1],
           code: `root.title('Практична робота')\nroot['bg'] = gray\nroot.geometry('200*100+150+100')`,
-          joke: 'Майже ідеально, але Python не зрозуміє gray без лапок і зірочку "*" замість "x"!'
+          joke: 'Властивості на місці, але запусти й подивись, чи не свариться Python на цей запис 🤔'
         },
         {
           id: 'g7-b2-props-ok',
@@ -81,11 +81,11 @@ export const LEVELS_G7 = [
         {
           id: 'g7-b3-key-bug',
           lang: 'py',
-          tag: 'Подія KeyPress (баг)',
+          tag: 'Подія KeyPress',
           isBuggy: true,
           helpsCriteria: [2, 3],
           code: `def key_press(event)\n    root['bg'] = 'green'\n    root.geometry('0x100+150+300')\n\nroot.bind('<KeyPres>', key_press)`,
-          joke: 'Увага! Перевір двокрапку після def, колір (синій!) та подію <KeyPress>!'
+          joke: 'Обробник додано, але звір його уважно з умовою задачі та синтаксисом!'
         },
         {
           id: 'g7-b3-junk',
@@ -100,11 +100,11 @@ export const LEVELS_G7 = [
         {
           id: 'g7-b4-click-bug',
           lang: 'py',
-          tag: 'Подія Click (баг)',
+          tag: 'Подія Click + MsgBox',
           isBuggy: true,
           helpsCriteria: [4, 5],
           code: `def click_win(event):\n    root['bg'] = 'red'\n    root.geometry('500x100+100+300')\n    messagebox.showinfo('Повідомлення', 'Ми вивчаємо Python')`,
-          joke: 'Перевір верхній відступ (має бути 200) і точний текст у вікні повідомлень!'
+          joke: 'Подію Click додано, але перевір числа в geometry та текст повідомлення!'
         },
         {
           id: 'g7-b4-click-ok',
@@ -118,11 +118,11 @@ export const LEVELS_G7 = [
         {
           id: 'g7-b4-bind-bug',
           lang: 'py',
-          tag: 'Прив’язка Click (баг)',
+          tag: 'Прив’язка Click',
           isBuggy: true,
           helpsCriteria: [4],
           code: `root.bind('<Click>', click_win)`,
-          joke: 'Підступна пастка! У Tkinter ліва кнопка миші позначається як <Button-1>, а не <Click>!'
+          joke: 'Хмм, чи справді ліва кнопка миші в Tkinter так називається? 🤨'
         }
       ],
       [

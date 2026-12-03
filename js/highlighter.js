@@ -58,8 +58,10 @@ function highlightPython(code) {
   };
 
   let out = escaped
-    .replace(/(#[^\n]*)/g, (m) => mask('hl-com', m))
-    .replace(/(&#39;[^&#\n]*?&#39;|&quot;[^&\n]*?&quot;)/g, (m) => mask('hl-str', m))
+    .replace(
+      /(&#39;(?:(?!&#39;)[^\n])*?&#39;|&quot;(?:(?!&quot;)[^\n])*?&quot;)|((?<!&)#[^\n]*)/g,
+      (_, str, com) => (str ? mask('hl-str', str) : mask('hl-com', com))
+    )
     .replace(/\b(from|import|def|return|if|elif|else|for|while|in|True|False|None|and|or|not|as|pass)\b/g,
       '<span class="hl-kw">$1</span>')
     .replace(/\b(Tk|messagebox|tkinter|print|input|int|str|float|len)\b/g,
