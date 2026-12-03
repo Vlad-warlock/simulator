@@ -1,11 +1,13 @@
 import { botFlyTo, botSay, botTriggerMeme } from './bot.js';
-import { playLever, playTick, playTrash } from './sound.js';
+import { playCoin, playLever, playTick, playTrash } from './sound.js';
 import { escapeHtml } from './utils.js';
 import { highlightCode } from './highlighter.js';
 import { spawnSparks } from './fx.js';
 import { unlockAchievement } from './achievements.js';
 
 export const SPIN_COST = 3;
+export const CASE_COST = 2;
+const MODE_KEY = 'kod_avtomat_dispenser_mode';
 
 const REEL_SPRITES = [
   './assets/reel-html.png',
@@ -15,14 +17,29 @@ const REEL_SPRITES = [
   './assets/reel-api.png'
 ];
 
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 export function createSlotMachine({
   leverEl,
   leverImgEl,
   reelEls,
   trayEl,
   spinCountEl,
+  modeTabBtns = [],
+  slotCabinetEl = null,
+  caseCabinetEl = null,
+  openCaseBtn = null,
+  trayHeadTextEl = null,
   getLevel,
   getState,
+  getEvalResult = null,
   onSpendCoins,
   onSpinDone,
   onInsertSnippet
@@ -31,15 +48,126 @@ export function createSlotMachine({
   let dragging = false;
   let startY = 0;
   let triggeredByDrag = false;
+  let lastBatchIdx = -1;
+  let mode = loadMode();
+
+  function loadMode() {
+    try {
+      return localStorage.getItem(MODE_KEY) === 'case' ? 'case' : 'slot';
+    } catch {
+      return 'slot';
+    }
+  }
+
+  function applyMode(nextMode) {
+    mode = nextMode === 'case' ? 'case' : 'slot';
+    try {
+      localStorage.setItem(MODE_KEY, mode);
+    } catch {
+      // Ignore storage errors
+    }
+    modeTabBtns.forEach((btn) => {
+      const selected = btn.dataset.dispenserMode === mode;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-selected', String(selected));
+    });
+    if (slotCabinetEl) slotCabinetEl.classList.toggle('hidden', mode !== 'slot');
+    if (caseCabinetEl) caseCabinetEl.classList.toggle('hidden', mode !== 'case');
+    if (trayHeadTextEl) {
+      trayHeadTextEl.textContent = mode === 'case'
+        ? 'Кейс 1 з 3: обери 1 картку в редактор'
+        : 'Картки коду (перетягни в редактор або клікни)';
+    }
+    renderTray([]);
+  }
+
+  function getUnmetIndices() {
+    const res = getEvalResult?.();
+    if (!res?.criteria) return new Set();
+    const unmet = new Set();
+    res.criteria.forEach((c, idx) => {
+      if (!c.ok) unmet.add(idx);
+    });
+    return unmet;
+  }
+
+  function batchHelpScore(batch, unmet) {
+    if (!unmet.size) return 0;
+    const covered = new Set();
+    batch.forEach((item) => {
+      if (item.isJunk || !item.helpsCriteria) return;
+      item.helpsCriteria.forEach((idx) => {
+        if (unmet.has(idx)) covered.add(idx);
+      });
+    });
+    return covered.size;
+  }
+
+  function pickSmartBatch(level, state) {
+    const batches = level.batches;
+    const unmet = getUnmetIndices();
+    const seqIdx = state.deckIndex % batches.length;
+
+    if (state.deckIndex < batches.length) {
+      const seqScore = batchHelpScore(batches[seqIdx], unmet);
+      if (seqScore > 0 || !unmet.size) {
+        lastBatchIdx = seqIdx;
+        return { batch: batches[seqIdx], pityTriggered: false };
+      }
+    }
+
+    if (unmet.size > 0) {
+      let bestIdx = seqIdx;
+      let bestScore = -1;
+      batches.forEach((b, i) => {
+        const sc = batchHelpScore(b, unmet);
+        const tieBreaker = i === lastBatchIdx ? -0.1 : 0;
+        if (sc + tieBreaker > bestScore) {
+          bestScore = sc + tieBreaker;
+          bestIdx = i;
+        }
+      });
+      lastBatchIdx = bestIdx;
+      return { batch: batches[bestIdx], pityTriggered: bestScore > 0 };
+    }
+
+    lastBatchIdx = seqIdx;
+    return { batch: batches[seqIdx], pityTriggered: false };
+  }
+
+  function buildCaseBatch(level) {
+    const unmet = getUnmetIndices();
+    const allCards = level.batches.flat();
+    const useful = allCards.filter((c) => !c.isJunk);
+    const decoys = allCards.filter((c) => c.isJunk || c.isBuggy);
+
+    const prioritized = shuffle(useful).sort((a, b) => {
+      const sa = (a.helpsCriteria || []).filter((i) => unmet.has(i)).length;
+      const sb = (b.helpsCriteria || []).filter((i) => unmet.has(i)).length;
+      return sb - sa;
+    });
+
+    const picked = prioritized.slice(0, 2);
+    const pickedIds = new Set(picked.map((c) => c.id));
+    const decoyPool = shuffle(decoys.filter((c) => !pickedIds.has(c.id)));
+    if (decoyPool.length) {
+      picked.push(decoyPool[0]);
+    } else if (prioritized[2]) {
+      picked.push(prioritized[2]);
+    }
+    return shuffle(picked);
+  }
 
   function setReelSprite(reelEl, src) {
     const img = reelEl.querySelector('img');
     if (img) img.src = src;
   }
 
-  function renderTray(batch) {
+  function renderTray(batch, { pickOne = false } = {}) {
     if (!batch || !batch.length) {
-      trayEl.innerHTML = '<div class="tray-empty">Потягни червоний важіль униз або клікни, щоб отримати 3 картки коду.</div>';
+      trayEl.innerHTML = mode === 'case'
+        ? '<div class="tray-empty">Натисни «Відкрити кейс (2 🪙)», щоб отримати 3 картки на вибір.</div>'
+        : '<div class="tray-empty">Потягни червоний важіль униз або клікни, щоб отримати 3 картки коду.</div>';
       return;
     }
 
@@ -48,10 +176,14 @@ export function createSlotMachine({
       const card = document.createElement('div');
       card.className = 'chip chip-pop';
       card.style.animationDelay = `${idx * 75}ms`;
-      card.draggable = true;
+      card.draggable = !pickOne;
 
       const tagClass = `tag-${item.lang}`;
       const langLabel = item.lang.toUpperCase();
+      const actionLabel = pickOne ? 'Обрати цю' : 'Вставити';
+      const delHtml = pickOne
+        ? ''
+        : '<button class="chip-btn-del" type="button" data-action="discard" title="Викинути в смітник">✕</button>';
 
       card.innerHTML = `
         <div class="chip-top">
@@ -60,25 +192,27 @@ export function createSlotMachine({
             <span class="chip-title">${escapeHtml(item.tag)}</span>
           </div>
           <div class="chip-actions">
-            <button class="chip-btn-add" type="button" data-action="insert">Вставити</button>
-            <button class="chip-btn-del" type="button" data-action="discard" title="Викинути в смітник">✕</button>
+            <button class="chip-btn-add" type="button" data-action="insert">${actionLabel}</button>
+            ${delHtml}
           </div>
         </div>
         <pre class="chip-code"><code>${highlightCode(item.code, item.lang)}</code></pre>
       `;
 
-      card.addEventListener('dragstart', (e) => {
-        card.classList.add('dragging');
-        e.dataTransfer.setData('application/x-kod-snippet', JSON.stringify(item));
-        e.dataTransfer.effectAllowed = 'copy';
-      });
-      card.addEventListener('dragend', () => {
-        card.classList.remove('dragging');
-      });
+      if (!pickOne) {
+        card.addEventListener('dragstart', (e) => {
+          card.classList.add('dragging');
+          e.dataTransfer.setData('application/x-kod-snippet', JSON.stringify(item));
+          e.dataTransfer.effectAllowed = 'copy';
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+        });
+      }
 
       card.addEventListener('click', (e) => {
         const actionBtn = e.target.closest('[data-action]');
-        if (actionBtn?.dataset.action === 'discard') {
+        if (!pickOne && actionBtn?.dataset.action === 'discard') {
           e.stopPropagation();
           const rect = card.getBoundingClientRect();
           spawnSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, '#f43f5e', 16);
@@ -96,6 +230,9 @@ export function createSlotMachine({
           emotion: item.isJunk ? 'cringe' : item.isBuggy ? 'sus' : 'happy',
           sticker: item.isJunk ? { icon: '🔥', title: 'THIS IS FINE', accent: 'red' } : null
         });
+        if (pickOne) {
+          trayEl.innerHTML = '<div class="tray-empty">Картку додано в редактор! Відкрий наступний кейс (2 🪙), коли будеш готовий.</div>';
+        }
       });
 
       trayEl.appendChild(card);
@@ -136,7 +273,7 @@ export function createSlotMachine({
       isSpinning = false;
 
       const level = getLevel();
-      const batch = level.batches[state.deckIndex % level.batches.length];
+      const { batch, pityTriggered } = pickSmartBatch(level, state);
       const langSprite = {
         html: './assets/reel-html.png',
         css: './assets/reel-css.png',
@@ -151,11 +288,47 @@ export function createSlotMachine({
       onSpinDone();
       spinCountEl.textContent = String(getState().spins);
       renderTray(batch);
-      botTriggerMeme('spin');
+      if (pityTriggered && state.spins >= level.batches.length) {
+        botSay('Підкрутив удачу: у цьому наборі точно є потрібний тобі блок 😉', { emotion: 'happy' });
+      } else {
+        botTriggerMeme('spin');
+      }
     }, 640);
   }
 
-  // Interactive drag-down + click on 3D lever
+  function openCase() {
+    if (isSpinning) return;
+    const state = getState();
+    if (state.coins < CASE_COST) {
+      botFlyTo('slot');
+      botTriggerMeme('noCoins');
+      return;
+    }
+    botFlyTo('slot');
+    onSpendCoins(CASE_COST);
+    playCoin();
+    const caseBtnRect = openCaseBtn?.getBoundingClientRect();
+    if (caseBtnRect) {
+      spawnSparks(caseBtnRect.left + caseBtnRect.width / 2, caseBtnRect.top + caseBtnRect.height / 2, '#22d3ee', 14);
+    }
+    const batch = buildCaseBatch(getLevel());
+    onSpinDone();
+    spinCountEl.textContent = String(getState().spins);
+    renderTray(batch, { pickOne: true });
+    botSay('Скинув кейс на 3 картки! Уважно прочитай код і забери 1 потрібну 🧠', { emotion: 'happy' });
+  }
+
+  modeTabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.dispenserMode && btn.dataset.dispenserMode !== mode) {
+        applyMode(btn.dataset.dispenserMode);
+      }
+    });
+  });
+
+  openCaseBtn?.addEventListener('click', openCase);
+  applyMode(mode);
+
   leverEl.addEventListener('pointerdown', (e) => {
     if (isSpinning) return;
     dragging = true;
@@ -197,5 +370,5 @@ export function createSlotMachine({
     }
   });
 
-  return { spin, renderTray };
+  return { spin, openCase, renderTray };
 }

@@ -1,13 +1,18 @@
 import { escapeHtml } from './utils.js';
 import { getUnlockedAchievements } from './achievements.js';
+import { evaluateCode } from './evaluator.js';
 
-function computeReportSignature({ student, cls, levelTitle, score, spins, code }) {
+function computeReportSignature({ student, cls, levelTitle, score, spins, evalResult, code }) {
+  const criteriaMask = (evalResult?.criteria || []).map((c) => (c.ok ? '1' : '0')).join('');
+  const junkFlag = evalResult?.hasJunk ? 'J' : 'C';
   const payload = [
     student,
     cls,
     levelTitle,
     score,
     spins,
+    criteriaMask,
+    junkFlag,
     code?.html || '',
     code?.css || '',
     code?.js || ''
@@ -48,6 +53,36 @@ ${js}
 `;
 }
 
+function extractTagBlock(raw, tag) {
+  const match = raw.match(new RegExp(`<${tag}[^>]*>\\n?([\\s\\S]*?)\\n?\\s*</${tag}>`, 'i'));
+  return match ? match[1] : '';
+}
+
+function verifyStudentHtmlFile(content) {
+  const metaMatch = content.match(/<!--\s*([^|\n]+?)\s*\|\s*([^|\n]+?)\s*\|\s*(\d+)\s*\/\s*(\d+)\s*\|\s*(KA-[A-Z0-9]{5}-[A-Z0-9]{5})\s*-->/);
+  const html = extractTagBlock(content, 'body');
+  const css = extractTagBlock(content, 'style');
+  const js = extractTagBlock(content, 'script');
+  const evalRes = evaluateCode({ html, css, js });
+
+  if (!metaMatch) {
+    return {
+      ok: false,
+      msg: `Не знайдено мітку перевірки (реальна оцінка за кодом: ${evalRes.score} / ${evalRes.maxScore}).`
+    };
+  }
+
+  const [, student, cls, claimedScoreStr, , claimedSig] = metaMatch;
+  const claimedScore = Number(claimedScoreStr);
+  const scoreMatches = claimedScore === evalRes.score;
+  return {
+    ok: scoreMatches,
+    msg: scoreMatches
+      ? `✅ Робота справжня: ${student.trim()} (${cls.trim()}) — ${evalRes.score}/${evalRes.maxScore} (${claimedSig})`
+      : `⚠️ Увага: заявлено ${claimedScore}/${evalRes.maxScore}, але реальна оцінка за кодом ${evalRes.score}/${evalRes.maxScore}!`
+  };
+}
+
 async function copyText(text) {
   if (navigator.clipboard?.writeText) {
     try {
@@ -76,11 +111,37 @@ export function createCertificateModal({
   spinsEl,
   criteriaCountEl,
   breakdownEl,
+  sigBoxEl = null,
+  verifyInputEl = null,
+  verifyResultEl = null,
   downloadBtn,
   copyBtn,
   getReportData,
   getActiveStudent
 }) {
+  function getSignatureForData(data) {
+    const student = nameInput.value.trim() || 'Учень';
+    const cls = classInput.value.trim() || '10 клас';
+    return computeReportSignature({
+      student,
+      cls,
+      levelTitle: data.levelTitle,
+      score: data.evalResult.score,
+      spins: data.spins,
+      evalResult: data.evalResult,
+      code: data.code
+    });
+  }
+
+  function renderSigBox(data) {
+    if (!sigBoxEl) return;
+    const sig = getSignatureForData(data);
+    sigBoxEl.innerHTML = `
+      <div class="cert-sig-line">Код перевірки: <strong class="cert-sig-code">#${escapeHtml(sig)}</strong></div>
+      <div class="cert-sig-note">Для захисту від редагування балів прикріпи у Google Classroom і текст звіту, і завантажений <code>.html</code>.</div>
+    `;
+  }
+
   function open() {
     const data = getReportData();
     const evalRes = data.evalResult;
@@ -102,6 +163,11 @@ export function createCertificateModal({
       rows.push('<div class="chk-line" style="color:#fda4af;">⚠️ Штраф -2 б.: у коді залишилося сміття</div>');
     }
     breakdownEl.innerHTML = rows.join('');
+    renderSigBox(data);
+    if (verifyResultEl) {
+      verifyResultEl.textContent = '';
+      verifyResultEl.className = 'cert-verify-result';
+    }
 
     modalEl.classList.add('open');
   }
@@ -110,18 +176,27 @@ export function createCertificateModal({
     modalEl.classList.remove('open');
   }
 
+  const refreshSigOnInput = () => {
+    if (modalEl.classList.contains('open')) renderSigBox(getReportData());
+  };
+  nameInput.addEventListener('input', refreshSigOnInput);
+  classInput.addEventListener('input', refreshSigOnInput);
+
+  verifyInputEl?.addEventListener('change', async () => {
+    const file = verifyInputEl.files?.[0];
+    if (!file || !verifyResultEl) return;
+    const text = await file.text();
+    const res = verifyStudentHtmlFile(text);
+    verifyResultEl.textContent = res.msg;
+    verifyResultEl.className = `cert-verify-result ${res.ok ? 'ok' : 'bad'}`;
+    verifyInputEl.value = '';
+  });
+
   downloadBtn.addEventListener('click', () => {
     const data = getReportData();
     const student = nameInput.value.trim() || 'Учень';
     const cls = classInput.value.trim() || '10 клас';
-    const sig = computeReportSignature({
-      student,
-      cls,
-      levelTitle: data.levelTitle,
-      score: data.evalResult.score,
-      spins: data.spins,
-      code: data.code
-    });
+    const sig = getSignatureForData(data);
     const meta = `${student} | ${cls} | ${data.evalResult.score}/${data.evalResult.maxScore} | ${sig}`.replace(/--/g, '-');
     const htmlDoc = buildStandaloneHtml(data.code, data.levelTitle, meta);
     const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
@@ -148,6 +223,7 @@ export function createCertificateModal({
       levelTitle: data.levelTitle,
       score: r.score,
       spins: data.spins,
+      evalResult: r,
       code: data.code
     });
     const timestamp = new Date().toLocaleString('uk-UA');

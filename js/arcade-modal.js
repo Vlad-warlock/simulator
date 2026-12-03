@@ -5,8 +5,40 @@ import { createSyntaxPuzzleGame } from './syntax-puzzle-game.js';
 import { playCoin } from './sound.js';
 
 export const SHARDS_PER_COIN = 4;
+export const MAX_CASUAL_PAID_ROUNDS = 3;
 const TAB_STORAGE_KEY = 'kod_avtomat_arcade_tab';
+const CASUAL_LIMIT_KEY = 'kod_avtomat_casual_limit_v1';
 const VALID_TABS = new Set(['bugfix', 'puzzle', 'mole', 'rain']);
+const CASUAL_TABS = new Set(['mole', 'rain']);
+
+function todayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function loadCasualUsage() {
+  const today = todayKey();
+  try {
+    const raw = JSON.parse(localStorage.getItem(CASUAL_LIMIT_KEY) || '{}');
+    if (raw.date === today && Number.isFinite(raw.used)) {
+      return { date: today, used: Math.max(0, raw.used) };
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return { date: today, used: 0 };
+}
+
+function saveCasualUsage(usage) {
+  try {
+    localStorage.setItem(CASUAL_LIMIT_KEY, JSON.stringify(usage));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function loadSavedTab() {
   try {
@@ -38,6 +70,7 @@ export function createArcadeModal({
   shardTextEl,
   comboEl,
   rushBadgeEl,
+  casualLimitEl = null,
   startBtn,
   getCoins,
   getShards,
@@ -45,6 +78,22 @@ export function createArcadeModal({
   onCoinDelta
 }) {
   let activeTab = loadSavedTab();
+  let currentRoundPaid = true;
+
+  function renderCasualLimit() {
+    if (!casualLimitEl) return;
+    const isCasual = CASUAL_TABS.has(activeTab);
+    casualLimitEl.classList.toggle('hidden', !isCasual);
+    if (!isCasual) return;
+
+    const { used } = loadCasualUsage();
+    const left = Math.max(0, MAX_CASUAL_PAID_ROUNDS - used);
+    const exhausted = left === 0;
+    casualLimitEl.classList.toggle('exhausted', exhausted);
+    casualLimitEl.textContent = exhausted
+      ? `Ліміт розважальної аркади на сьогодні вичерпано (${used}/${MAX_CASUAL_PAID_ROUNDS}) — режим тренування без монет. Фарми монети у «Баг чи Фіча», «Пазлі» або «Вікторині Байта»!`
+      : `Оплачуваних раундів у розважальній аркаді сьогодні: ${left} з ${MAX_CASUAL_PAID_ROUNDS} (освітні мініігри без ліміту)`;
+  }
 
   function renderShards(minted = false) {
     const shards = Math.max(0, Math.min(SHARDS_PER_COIN - 1, getShards()));
@@ -62,6 +111,9 @@ export function createArcadeModal({
   }
 
   function applyShardDelta(delta, roundEarned) {
+    if (CASUAL_TABS.has(activeTab) && !currentRoundPaid) {
+      return { roundDelta: 0, minted: 0, lost: 0 };
+    }
     let nextShards = getShards();
     if (delta > 0) {
       const total = nextShards + delta;
@@ -169,7 +221,25 @@ export function createArcadeModal({
     });
 
     renderShards(false);
+    renderCasualLimit();
     games[activeTab].activate();
+  }
+
+  function startActiveGame() {
+    if (CASUAL_TABS.has(activeTab)) {
+      const usage = loadCasualUsage();
+      if (usage.used < MAX_CASUAL_PAID_ROUNDS) {
+        usage.used += 1;
+        saveCasualUsage(usage);
+        currentRoundPaid = true;
+      } else {
+        currentRoundPaid = false;
+      }
+      renderCasualLimit();
+    } else {
+      currentRoundPaid = true;
+    }
+    games[activeTab].start();
   }
 
   function open() {
@@ -194,7 +264,7 @@ export function createArcadeModal({
     if (games[activeTab].isRunning()) {
       games[activeTab].finishManual();
     } else {
-      games[activeTab].start();
+      startActiveGame();
     }
   });
 
@@ -207,7 +277,7 @@ export function createArcadeModal({
     }
     if (e.code === 'Space' && !games[activeTab].isRunning()) {
       e.preventDefault();
-      games[activeTab].start();
+      startActiveGame();
       return;
     }
     if (activeTab === 'bugfix' && games.bugfix.isRunning()) {

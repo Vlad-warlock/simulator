@@ -207,6 +207,84 @@
   height: 38px;
 }
 
+.cert-sig-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cert-sig-line {
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+.cert-sig-code {
+  font-family: var(--font-mono);
+  color: var(--accent-cyan);
+}
+
+.cert-sig-note {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.cert-verify-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.cert-verify-box summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-weight: 600;
+  user-select: none;
+}
+
+.cert-verify-body {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cert-verify-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  color: var(--text-main);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.cert-verify-btn:hover {
+  background: var(--bg-card-hover);
+}
+
+.cert-verify-result {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.cert-verify-result.ok {
+  color: #6ee7b7;
+}
+
+.cert-verify-result.bad {
+  color: #fda4af;
+}
+
 /* ==================== FULLSCREEN MEME POPUP ==================== */
 .meme-fullscreen {
   position: fixed;
