@@ -1,6 +1,6 @@
 import { botFlyTo, botSay, botTriggerMeme } from './bot.js';
 import { playCoin, playLever, playTick, playTrash } from './sound.js';
-import { playLootboxReveal } from './lootbox-overlay.js';
+import { playLootboxReveal } from './lootbox-overlay.js?v=8';
 import { escapeHtml } from './utils.js';
 import { highlightCode } from './highlighter.js';
 import { spawnSparks } from './fx.js';
@@ -159,6 +159,17 @@ export function createSlotMachine({
     return shuffle(picked);
   }
 
+  function selectCard(item, clientX, clientY, { pickOne = false } = {}) {
+    onInsertSnippet(item, clientX, clientY);
+    botSay(item.joke, {
+      emotion: item.isJunk ? 'cringe' : item.isBuggy ? 'sus' : 'happy',
+      sticker: item.isJunk ? { icon: '🔥', title: 'THIS IS FINE', accent: 'red' } : null
+    });
+    if (pickOne) {
+      trayEl.innerHTML = '<div class="tray-empty">Картку додано в редактор! Відкрий наступний кейс (2 🪙), коли будеш готовий.</div>';
+    }
+  }
+
   function setReelSprite(reelEl, src) {
     const img = reelEl.querySelector('img');
     if (img) img.src = src;
@@ -226,14 +237,7 @@ export function createSlotMachine({
           }
           return;
         }
-        onInsertSnippet(item, e.clientX, e.clientY);
-        botSay(item.joke, {
-          emotion: item.isJunk ? 'cringe' : item.isBuggy ? 'sus' : 'happy',
-          sticker: item.isJunk ? { icon: '🔥', title: 'THIS IS FINE', accent: 'red' } : null
-        });
-        if (pickOne) {
-          trayEl.innerHTML = '<div class="tray-empty">Картку додано в редактор! Відкрий наступний кейс (2 🪙), коли будеш готовий.</div>';
-        }
+        selectCard(item, e.clientX, e.clientY, { pickOne });
       });
 
       trayEl.appendChild(card);
@@ -313,8 +317,9 @@ export function createSlotMachine({
     onSpendCoins(CASE_COST);
     const batch = buildCaseBatch(getLevel());
 
+    let revealResult = null;
     try {
-      await playLootboxReveal({ batch });
+      revealResult = await playLootboxReveal({ batch });
     } finally {
       isSpinning = false;
       if (openCaseBtn) openCaseBtn.disabled = false;
@@ -322,10 +327,18 @@ export function createSlotMachine({
 
     onSpinDone();
     spinCountEl.textContent = String(getState().spins);
-    renderTray(batch, { pickOne: true });
 
-    const trayRect = trayEl.getBoundingClientRect();
     const hasTrap = batch.some((c) => c.isJunk);
+    if (revealResult?.pickedItem) {
+      const px = revealResult.clientX || window.innerWidth / 2;
+      const py = revealResult.clientY || window.innerHeight / 2;
+      spawnSparks(px, py, revealResult.pickedItem.isJunk ? '#f59e0b' : '#22d3ee', 18);
+      selectCard(revealResult.pickedItem, px, py, { pickOne: true });
+      return;
+    }
+
+    renderTray(batch, { pickOne: true });
+    const trayRect = trayEl.getBoundingClientRect();
     spawnSparks(trayRect.left + trayRect.width / 2, trayRect.top + 32, hasTrap ? '#f59e0b' : '#22d3ee', 18);
 
     if (hasTrap) {
