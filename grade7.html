@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Код-Автомат: Python · Tkinter (7 клас)</title>
+  <link rel="icon" type="image/png" href="./assets/bot-idle.png">
+  <link rel="stylesheet" href="./css/tokens.css?v=10">
+  <link rel="stylesheet" href="./css/layout.css?v=10">
+  <link rel="stylesheet" href="./css/components.css?v=10">
+  <link rel="stylesheet" href="./css/preview.css?v=10">
+  <link rel="stylesheet" href="./css/modals.css?v=10">
+  <link rel="stylesheet" href="./css/arcade.css?v=12">
+  <link rel="stylesheet" href="./css/profiles.css?v=10">
+  <link rel="stylesheet" href="./css/grade7.css?v=1">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-left">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="8 7 3 12 8 17"></polyline>
+              <polyline points="16 7 21 12 16 17"></polyline>
+              <line x1="14" y1="4" x2="10" y2="20"></line>
+            </svg>
+          </div>
+          <span>Код-Автомат · 7 клас (Python)</span>
+          <a class="grade-switch-link" href="./index.html" title="Перейти до версії для 10 класу">10 клас</a>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <select class="level-select" id="levelSelect" aria-label="Вибір рівня"></select>
+
+        <div class="hud-pill coin-pill" title="Монети для круток автомата">
+          <img class="coin-img" src="./assets/coin.png" alt="Монета">
+          <span id="coinCount">3</span>
+        </div>
+
+        <button id="shopBtn" class="hud-btn btn-shop" type="button" title="Магазин тем, моделей бота, слідів і звуків">🛍️ Магазин</button>
+        <button id="farmBtn" class="hud-btn btn-amber" type="button">🕹️ Фарм монет</button>
+        <button id="hintBtn" class="hud-btn" type="button" title="Купити підказку в Байта за 2 монети">💡 Підказка (2 🪙)</button>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill score-pill" title="Поточна оцінка за 12-бальною шкалою">
+          <span id="scoreText">0 / 12</span>
+        </div>
+        <button id="checkBtn" class="hud-btn btn-primary" type="button">Перевірити</button>
+        <button id="submitBtn" class="hud-btn btn-green" type="button">Здати роботу</button>
+        <button id="profileBtn" class="hud-btn profile-hud-btn" type="button" title="Профіль учня, перемикання та резервні копії">👤 Гість</button>
+        <button id="tourBtn" class="hud-btn" type="button" title="Інтерактивний гайд від Байта">❓ Гайд</button>
+        <button id="soundBtn" class="hud-btn sound-btn" type="button" title="Увімкнути або вимкнути звук" aria-label="Перемкнути звук">🔊</button>
+        <button id="hudMoreBtn" class="hud-btn hud-more-btn" type="button" aria-expanded="false" title="Показати або згорнути панель інструментів">⋯</button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Cockpit -->
+    <main class="workspace" id="workspace" data-mobile-view="slot">
+      <!-- Left Column: 3D Slot Machine + Tactile Code Cards -->
+      <section class="col col-left">
+        <div class="panel slot-panel">
+          <div class="panel-header">
+            <div class="dispenser-mode-tabs" role="tablist" aria-label="Режим видачі карток">
+              <button class="dispenser-mode-btn active" type="button" role="tab" aria-selected="true" data-dispenser-mode="slot">🎰 Автомат</button>
+              <button class="dispenser-mode-btn" type="button" role="tab" aria-selected="false" data-dispenser-mode="case">📦 Кейс 1 з 3</button>
+            </div>
+            <span class="panel-meta">Дій: <strong id="spinCount">0</strong></span>
+          </div>
+
+          <div class="slot-body">
+            <div class="arcade-cabinet" id="slotCabinet">
+              <div class="cabinet-marquee">
+                <span>Потягни важіль униз або клікни</span>
+                <span class="cabinet-cost">Ціна: 3 🪙</span>
+              </div>
+
+              <div class="slot-stage">
+                <div class="reels-bezel">
+                  <div class="reel" id="reel0"><img src="./assets/reel-js.png" alt="Python"></div>
+                  <div class="reel" id="reel1"><img src="./assets/reel-api.png" alt="Tkinter"></div>
+                  <div class="reel" id="reel2"><img src="./assets/reel-bug.png" alt="Bug"></div>
+                </div>
+
+                <button class="lever-btn" id="lever" type="button" title="Потягнути 3D-важіль униз (3 монети)" aria-label="Потягнути важіль автомата">
+                  <img class="lever-img" id="leverImg" src="./assets/lever-handle.png" alt="">
+                  <span class="lever-hint">Тягни</span>
+                </button>
+              </div>
+
+              <div class="dispenser-lip" aria-hidden="true"></div>
+            </div>
+
+            <div class="case-cabinet hidden" id="caseCabinet">
+              <div class="case-body">
+                <img class="case-icon" src="./assets/icons/icon-cartridge.png" alt="">
+                <div class="case-info">
+                  <div class="case-title">Кейс Байта: вибір 1 з 3</div>
+                  <div class="case-desc">Випадає 3 картки Python (2 потрібні + 1 пастка/баг). Забери одну в редактор — менше рандому!</div>
+                </div>
+              </div>
+              <button id="openCaseBtn" class="btn-primary case-open-btn" type="button">Відкрити кейс (1 🪙)</button>
+            </div>
+
+            <div class="tray-head">
+              <span id="trayHeadText">Картки коду (перетягни в редактор або клікни)</span>
+            </div>
+
+            <div class="tray" id="tray">
+              <div class="tray-empty">Потягни червоний важіль униз або клікни, щоб отримати 3 картки Python.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center Column: Python Code Editor -->
+      <section class="col col-center">
+        <div class="panel editor-panel">
+          <div class="panel-header">
+            <div class="editor-tabs" role="tablist" aria-label="Файли коду">
+              <button class="tab-btn active" data-tab="py" type="button" role="tab" aria-selected="true">практична_4.py</button>
+            </div>
+            <span class="panel-meta" id="activeTabMeta">практична_4.py (Python · Tkinter)</span>
+            <button id="quickPreviewBtn" class="btn-ghost mobile-only-btn" type="button" title="Швидко переглянути вікно Tkinter">🖥️ Вікно</button>
+          </div>
+
+          <div class="editor-bot-banner hidden" id="editorBotBanner" role="status" aria-live="polite">
+            <img class="editor-bot-avatar" id="editorBotAvatar" src="./assets/bot-idle.png" alt="">
+            <div class="editor-bot-content">
+              <div class="editor-bot-sticker hidden" id="editorBotSticker"></div>
+              <div class="editor-bot-text" id="editorBotText"></div>
+            </div>
+            <button class="editor-bot-close" id="editorBotClose" type="button" aria-label="Закрити підказку">✕</button>
+          </div>
+
+          <div class="editor-body" id="editorDropZone">
+            <div class="line-gutter" id="lineGutter" aria-hidden="true">1</div>
+            <div class="editor-stage">
+              <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
+              <textarea class="code-textarea" id="codeEditor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Редактор коду Python"></textarea>
+            </div>
+          </div>
+
+          <div class="editor-quickbar" id="editorQuickbar" role="toolbar" aria-label="Швидкі символи Python">
+            <div class="quickbar-keys">
+              <button class="qkey" type="button" data-insert="    " title="Відступ (4 пробіли)">⇥</button>
+              <button class="qkey" type="button" data-insert=":">:</button>
+              <button class="qkey" type="button" data-insert="'">'</button>
+              <button class="qkey" type="button" data-insert="&quot;">"</button>
+              <button class="qkey" type="button" data-insert="(">(</button>
+              <button class="qkey" type="button" data-insert=")">)</button>
+              <button class="qkey" type="button" data-insert="[">[</button>
+              <button class="qkey" type="button" data-insert="]">]</button>
+              <button class="qkey" type="button" data-insert="=">=</button>
+              <button class="qkey" type="button" data-insert="<">&lt;</button>
+              <button class="qkey" type="button" data-insert=">">&gt;</button>
+              <button class="qkey" type="button" data-insert="#">#</button>
+            </div>
+            <div class="quickbar-actions">
+              <button class="qkey qkey-action" id="editorUndoBtn" type="button" title="Скасувати останню дію">↩️</button>
+              <button class="qkey qkey-action qkey-danger" id="editorDelLineBtn" type="button" title="Видалити поточний рядок">🗑️ Рядок</button>
+              <button class="qkey qkey-action qkey-done hidden" id="editorDoneBtn" type="button" title="Сховати клавіатуру">⌨️ Готово</button>
+            </div>
+          </div>
+
+          <div class="editor-footer">
+            <span class="editor-footer-hint">Вставляй картки і виправляй баги в коді Python</span>
+            <div class="editor-footer-right">
+              <span id="cursorPos">Рядок 1, Кол 1</span>
+              <button id="undoResetBtn" class="undo-btn hidden" type="button" title="Повернути код зі збереженого знімка">↩️ Відновити</button>
+              <button id="resetCodeBtn" class="btn-ghost" type="button">Скинути</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Virtual Tkinter Desktop + Task Guide + Bot Byte -->
+      <section class="col col-right">
+        <div class="panel preview-panel">
+          <div class="browser-bar">
+            <div class="view-switch" role="tablist" aria-label="Режим перегляду">
+              <button class="switch-btn active" id="viewMineBtn" type="button" role="tab" aria-selected="true">🖥️ Вікно Tkinter</button>
+              <button class="switch-btn" id="viewSampleBtn" type="button" role="tab" aria-selected="false">📋 Завдання ПР №4</button>
+            </div>
+            <button id="refreshPreviewBtn" class="btn-ghost" type="button" style="font-size: 11.5px; padding: 2px 7px;">▶ Запустити</button>
+          </div>
+
+          <div class="preview-stage">
+            <!-- Virtual Tkinter Desktop -->
+            <div class="tk-pane" id="tkDesktopPane">
+              <div class="tk-toolbar">
+                <div class="tk-actions">
+                  <button class="tk-btn tk-btn-accent" id="tkKeyBtn" type="button" title="Змоделювати натискання клавіші (KeyPress)">⌨️ KeyPress</button>
+                  <button class="tk-btn tk-btn-accent" id="tkClickBtn" type="button" title="Змоделювати клік мишею по вікну (Button-1)">🖱️ Click</button>
+                  <button class="tk-btn" id="tkResetBtn" type="button" title="Перезапустити програму у початковий стан">↺ Скинути</button>
+                </div>
+                <span class="tk-geom-hud" id="tkGeomHud">Очікування Tk()</span>
+              </div>
+
+              <div class="tk-screen" id="tkScreen" tabindex="0" aria-label="Віртуальний екран 800 на 600 для вікна Tkinter">
+                <div class="tk-axis-x" aria-hidden="true"><span>0</span><span>200</span><span>400</span><span>600</span><span>800</span></div>
+                <div class="tk-axis-y" aria-hidden="true"><span>0</span><span>200</span><span>400</span><span>600</span></div>
+
+                <div class="tk-empty-state" id="tkEmptyState">
+                  <span>🖥️ Вікно Tkinter ще не створено</span>
+                  <span style="font-size:11.5px;">Додай <code>from tkinter import *</code> та <code>root = Tk()</code></span>
+                </div>
+
+                <div class="tk-window hidden" id="tkWindow" title="Клікни по вікну, щоб викликати подію &lt;Button-1&gt;">
+                  <div class="tk-titlebar">
+                    <span class="tk-title-text" id="tkWindowTitle">tk</span>
+                    <span class="tk-win-controls" aria-hidden="true">— □ ✕</span>
+                  </div>
+                  <div class="tk-win-body" id="tkWindowBody">
+                    <span class="tk-zero-badge hidden" id="tkZeroBadge">ширина = 0</span>
+                  </div>
+                </div>
+
+                <div class="tk-msgbox-backdrop hidden" id="tkMsgBoxBackdrop" role="alertdialog" aria-modal="true">
+                  <div class="tk-msgbox">
+                    <div class="tk-msgbox-bar">
+                      <span id="tkMsgBoxTitle">Повідомлення</span>
+                      <button type="button" class="btn-ghost" id="tkMsgBoxCloseX" style="padding:0 4px;height:18px;" aria-label="Закрити">✕</button>
+                    </div>
+                    <div class="tk-msgbox-body">
+                      <span class="tk-msgbox-icon" aria-hidden="true">i</span>
+                      <span id="tkMsgBoxText"></span>
+                    </div>
+                    <div class="tk-msgbox-foot">
+                      <button class="tk-msgbox-ok" id="tkMsgBoxOk" type="button">OK</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="tk-screen-hint">
+                  <span>Екран 800×600</span>
+                  <span>Клікни вікно або тисни кнопки подій</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Practical Work #4 Task Specification -->
+            <div class="tk-task-pane hidden" id="taskPane">
+              <h3>Практична робота № 4</h3>
+              <p style="margin:0 0 8px;color:var(--text-muted);">Тема: «Проєкти для змінення значень властивостей вікна. Використання вікна повідомлень»</p>
+              <ol class="tk-task-list">
+                <li>
+                  Створіть проєкт, за виконання якого відкриється вікно з властивостями:
+                  <ul class="tk-task-sub">
+                    <li>колір фону — <code>'gray'</code> (сірий);</li>
+                    <li>ширина — <code>200</code>, висота — <code>100</code>;</li>
+                    <li>відступ зліва — <code>150</code>, зверху — <code>100</code> (<code>'200x100+150+100'</code>);</li>
+                    <li>заголовок — <code>'Практична робота'</code>.</li>
+                  </ul>
+                </li>
+                <li>Збережіть проєкт у файлі з іменем <code>практична_4.py</code> (через «Здати роботу»).</li>
+                <li>
+                  Додайте обробник події <code>&lt;KeyPress&gt;</code> для вікна:
+                  <ul class="tk-task-sub">
+                    <li>змінить колір фону на синій (<code>'blue'</code>);</li>
+                    <li>збільшить верхній відступ на 300 (<code>100 + 300 = 400</code>);</li>
+                    <li>зменшить ширину на 200 (<code>200 - 200 = 0</code>).</li>
+                  </ul>
+                </li>
+                <li>
+                  Додайте обробник події Click (<code>&lt;Button-1&gt;</code>) для вікна:
+                  <ul class="tk-task-sub">
+                    <li>встановить червоний фон (<code>'red'</code>);</li>
+                    <li>відступ зверху <code>200</code>, ширина +300 (<code>500</code>), відступ зліва −50 (<code>100</code>);</li>
+                    <li>відкриє <code>messagebox.showinfo</code> з текстом <code>Ми вивчаємо програмування!</code></li>
+                  </ul>
+                </li>
+              </ol>
+
+              <div class="tk-demo-box">
+                <strong style="font-size:12px;color:#fbbf24;">Орієнтир станів вікна:</strong>
+                <div class="tk-demo-row">
+                  <span><span class="tk-demo-swatch" style="background:#808080;"></span>Старт:</span>
+                  <code>200x100+150+100</code>
+                </div>
+                <div class="tk-demo-row">
+                  <span><span class="tk-demo-swatch" style="background:#2563eb;"></span>Після KeyPress:</span>
+                  <code>0x100+150+400</code>
+                </div>
+                <div class="tk-demo-row">
+                  <span><span class="tk-demo-swatch" style="background:#dc2626;"></span>Після Click:</span>
+                  <code>500x100+100+200 + MsgBox</code>
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-error" id="previewError"></div>
+          </div>
+        </div>
+
+        <div class="bot-dock-row">
+          <button class="bot-dock docked" id="botDock" type="button" title="Клікни, щоб покликати Байта на базу або відпустити в політ">
+            <span class="dock-pad" aria-hidden="true"></span>
+            <span class="dock-info">
+              <span class="dock-title">База Байта</span>
+              <span class="dock-status" id="botDockStatus">На базі, заряд 100%</span>
+            </span>
+            <span class="dock-action">Покликати</span>
+          </button>
+
+          <button class="quiz-dock-btn" id="quizBtn" type="button" title="Відповідай на питання Байта по Python та Tkinter і заробляй монети">
+            <span>🧠 Питання</span>
+            <strong>+1 🪙</strong>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Навігація розділів">
+      <button class="mobile-tab active" data-mobile-target="slot" type="button">🎰 Автомат</button>
+      <button class="mobile-tab" data-mobile-target="code" type="button">💻 Код <span class="mobile-tab-badge hidden" id="codeTabBadge">0</span></button>
+      <button class="mobile-tab" data-mobile-target="preview" type="button">🖥️ Вікно і Бот</button>
+    </nav>
+  </div>
+
+  <!-- Modal: Arcade Coin Farm -->
+  <div class="modal-backdrop" id="moleModal" role="dialog" aria-modal="true" aria-labelledby="moleModalTitle">
+    <div class="modal modal-arcade" id="arcadeDialog">
+      <div class="modal-header">
+        <div class="modal-title" id="moleModalTitle"><img class="modal-title-icon" src="./assets/icons/icon-slot.png" alt=""> Аркада: Фарм монет</div>
+        <div class="arcade-tabs" role="tablist" aria-label="Вибір міні-гри">
+          <button class="arcade-tab active" type="button" role="tab" aria-selected="true" data-game-tab="bugfix"><img src="./assets/icons/icon-bug-card.png" alt=""> Баг чи Фіча <span class="tab-bonus">x2</span></button>
+          <button class="arcade-tab" type="button" role="tab" aria-selected="false" data-game-tab="puzzle"><img src="./assets/icons/icon-puzzle.png" alt=""> Пазл <span class="tab-bonus">x2</span></button>
+          <button class="arcade-tab" type="button" role="tab" aria-selected="false" data-game-tab="mole"><img src="./assets/mole-normal.png" alt=""> Кріт</button>
+          <button class="arcade-tab" type="button" role="tab" aria-selected="false" data-game-tab="rain"><img src="./assets/icons/icon-cards.png" alt=""> Дощ</button>
+        </div>
+        <button class="btn-ghost" type="button" data-close-modal="moleModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="mole-hud">
+          <span>⏱ <strong id="moleTimer">25с</strong></span>
+          <span>🪙 <strong id="moleEarned">0</strong></span>
+          <div class="shard-meter" id="shardMeter" title="4 частинки = +1 монета">
+            <div class="shard-segs" aria-hidden="true">
+              <span class="shard-seg"></span>
+              <span class="shard-seg"></span>
+              <span class="shard-seg"></span>
+              <span class="shard-seg"></span>
+            </div>
+            <span class="shard-txt" id="shardText">0/4</span>
+          </div>
+          <span class="hud-badges">
+            <span class="rush-badge" id="arcadeRush">⚡ Рів. 1</span>
+            <span class="combo-badge" id="moleCombo"></span>
+          </span>
+          <button id="startMoleBtn" class="btn-amber" type="button">Почати</button>
+        </div>
+
+        <div class="arcade-timer-track" aria-hidden="true">
+          <div class="arcade-timer-fill" id="arcadeTimerFill"></div>
+        </div>
+
+        <div class="casual-limit-banner hidden" id="casualLimitBanner"></div>
+
+        <div class="arcade-stage">
+          <div class="arcade-pane" id="bugfixPane"></div>
+          <div class="arcade-pane hidden" id="puzzlePane"></div>
+          <div class="arcade-pane hidden" id="molePane">
+            <div class="lawn" id="lawn"></div>
+          </div>
+          <div class="arcade-pane hidden" id="rainPane">
+            <canvas class="rain-canvas" id="rainCanvas" width="460" height="316" aria-label="Поле гри Код-Дощ"></canvas>
+          </div>
+        </div>
+
+        <div class="mole-legend" id="bugfixLegend">
+          <span class="legend-item">✅ Вірно: <strong>+2 🧩</strong></span>
+          <span class="legend-item">🔥 Серія ×3+: <strong>+3 🧩</strong></span>
+          <span class="legend-item">💥 Помилка: <strong>-1 🧩</strong></span>
+          <span class="legend-item">Керування: <strong>Свайп / A і D</strong></span>
+        </div>
+
+        <div class="mole-legend hidden" id="puzzleLegend">
+          <span class="legend-item">🧩 Рядок Python: <strong>+3 🧩</strong></span>
+          <span class="legend-item">🔥 Серія ×2+: <strong>+4 🧩 (+1 🪙)</strong></span>
+          <span class="legend-item">⌫ Скасувати: <strong>Backspace</strong></span>
+        </div>
+
+        <div class="mole-legend hidden" id="moleLegend">
+          <span class="legend-item"><img src="./assets/mole-normal.png" alt="">Кріт: <strong>+1 🧩</strong></span>
+          <span class="legend-item">🛡️ Танк (2x): <strong>+2 🧩</strong></span>
+          <span class="legend-item"><img src="./assets/mole-gold.png" alt="">Золотий: <strong>+3 🧩</strong></span>
+          <span class="legend-item"><img src="./assets/mole-bomb.png" alt="">404: <strong>-3 🧩</strong></span>
+          <span class="legend-item">Клавіші: <strong>1–9</strong></span>
+        </div>
+
+        <div class="mole-legend hidden" id="rainLegend">
+          <span class="legend-item">🧩 Код Py: <strong>+1 🧩</strong></span>
+          <span class="legend-item">⚡ Бонус: <strong>+3 🧩</strong></span>
+          <span class="legend-item">💥 Баг: <strong>-3 🧩</strong></span>
+          <span class="legend-item">Керування: <strong>Мишка / A і D</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Check Results -->
+  <div class="modal-backdrop" id="checkModal" role="dialog" aria-modal="true" aria-labelledby="checkModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="checkModalTitle"><img class="modal-title-icon" src="./assets/icons/icon-shield.png" alt=""> Результат перевірки</div>
+        <button class="btn-ghost" type="button" data-close-modal="checkModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="check-hero">
+          <div>
+            <div style="font-weight: 600;">Поточна оцінка</div>
+            <div style="font-size: 12px; color: var(--text-muted);">Штраф за сміття в коді: -2 бали</div>
+          </div>
+          <div class="check-big-score" id="checkModalScore">0 / 12</div>
+        </div>
+        <div class="check-list-modal" id="checkModalList"></div>
+        <button id="checkHintBtn" class="btn-amber" type="button" style="height: 36px;">💡 Купити підказку у Байта (2 🪙)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Certificate / Submit Work -->
+  <div class="modal-backdrop" id="certModal" role="dialog" aria-modal="true" aria-labelledby="certModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="certModalTitle">🎓 Здача практичної роботи № 4</div>
+        <button class="btn-ghost" type="button" data-close-modal="certModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cert-form-row">
+          <div class="field-group">
+            <label for="studentName">Прізвище та ім’я учня</label>
+            <input id="studentName" type="text" placeholder="Шевченко Артем">
+          </div>
+          <div class="field-group">
+            <label for="studentClass">Клас</label>
+            <input id="studentClass" type="text" placeholder="7-А">
+          </div>
+        </div>
+
+        <div class="cert-summary">
+          <div class="stat-box">
+            <div class="stat-val" id="certScore" style="color: #34d399;">0 / 12</div>
+            <div class="stat-lbl">Оцінка</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="certSpins">0</div>
+            <div class="stat-lbl">Дій</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="certCriteriaCount" style="color: #fbbf24;">0 / 6</div>
+            <div class="stat-lbl">Критеріїв</div>
+          </div>
+        </div>
+
+        <div class="cert-breakdown" id="certBreakdown"></div>
+        <div class="cert-sig-box" id="certSigBox"></div>
+
+        <div class="cert-actions">
+          <button id="downloadPyBtn" class="btn-primary" type="button">Завантажити практична_4.py</button>
+          <button id="copyReportBtn" class="btn-green" type="button">Скопіювати звіт для Google Classroom</button>
+        </div>
+
+        <details class="cert-verify-box">
+          <summary>Для вчителя: перевірити .py учня</summary>
+          <div class="cert-verify-body">
+            <label class="cert-verify-btn">
+              <span>Обрати завантажений .py файл</span>
+              <input id="verifyPyInput" type="file" accept=".py,.txt" class="hidden">
+            </label>
+            <div class="cert-verify-result" id="verifyPyResult"></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Byte Quiz -->
+  <div class="modal-backdrop" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizModalTitle">
+    <div class="modal quiz-modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title" id="quizModalTitle"><img class="modal-title-icon" src="./assets/icons/icon-quiz.png" alt=""> Вікторина Байта (Python)</div>
+        <button class="btn-ghost" type="button" data-close-modal="quizModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="quiz-hud">
+          <span>Прогрес: <strong id="quizProgress">0 / 16</strong></span>
+          <span id="quizStreak">Серія: 0</span>
+        </div>
+
+        <div id="quizCard">
+          <div class="quiz-topic" id="quizTopic">Python · Tkinter</div>
+          <div class="quiz-question" id="quizQuestion"></div>
+          <div class="quiz-options" id="quizOptions"></div>
+          <div class="quiz-explain hidden" id="quizExplain"></div>
+          <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+            <button id="quizNextBtn" class="btn-primary hidden" type="button">Наступне питання</button>
+          </div>
+        </div>
+
+        <div class="quiz-done hidden" id="quizDoneBox">
+          <div style="font-size:28px;">🏆</div>
+          <div id="quizDoneTitle" style="font-weight:700; font-size:15px;">Усі питання пройдено!</div>
+          <div style="font-size:12px; color:var(--text-muted);">Монети за всі питання вже зібрані. Можна пройти ще раз для повторення.</div>
+          <button id="quizPracticeBtn" class="btn-primary" type="button">Тренуватися ще (без монет)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Cosmetic Shop -->
+  <div class="modal-backdrop" id="shopModal" role="dialog" aria-modal="true" aria-labelledby="shopModalTitle">
+    <div class="modal shop-modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title" id="shopModalTitle">🛍️ Магазин стилю</div>
+        <div class="shop-head-right">
+          <span class="shop-balance" id="shopBalance">3 🪙</span>
+          <button class="btn-ghost" type="button" data-close-modal="shopModal" aria-label="Закрити">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="shop-tabs" id="shopTabs" role="tablist" aria-label="Категорії магазину"></div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Student Profile & Anti-Loss Backups -->
+  <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal modal-profile">
+      <div class="modal-header">
+        <div class="modal-title" id="profileModalTitle"><img class="modal-title-icon" src="./assets/icons/icon-pin.png" alt=""> Вхід учня та захист коду</div>
+        <button class="btn-ghost" type="button" data-close-modal="profileModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="prof-banner hidden" id="profileLegacyNote">
+          🛡️ Знайдено роботу, яку ти вже наклацав у браузері — вона автоматично збережеться за першим профілем, який увійде!
+        </div>
+
+        <div class="prof-section hidden" id="profileExistingWrap">
+          <div class="prof-label">Профілі на цьому ПК (натисни, щоб перемкнутися з PIN)</div>
+          <div class="prof-chips" id="profileExistingList"></div>
+          <div class="prof-pin-box hidden" id="profilePinUnlock">
+            <span>PIN для <strong id="unlockTargetLabel"></strong>:</span>
+            <input id="unlockPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+            <button id="unlockConfirmBtn" class="btn-primary" type="button">Увійти</button>
+            <button id="unlockCancelBtn" class="btn-ghost" type="button">Скасувати</button>
+          </div>
+        </div>
+
+        <div class="prof-section">
+          <div class="prof-label">Новий учень або швидкий вхід за своїм іменем</div>
+          <div class="prof-form-grid">
+            <div class="field-group">
+              <label for="profileNameInput">Прізвище та ім’я</label>
+              <input id="profileNameInput" type="text" placeholder="Шевченко Артем">
+            </div>
+            <div class="field-group">
+              <label for="profileClassInput">Клас</label>
+              <input id="profileClassInput" type="text" placeholder="7-А">
+            </div>
+            <div class="field-group">
+              <label for="profilePinInput">PIN (4 цифри)</label>
+              <input id="profilePinInput" type="password" inputmode="numeric" maxlength="4" placeholder="1234">
+            </div>
+          </div>
+          <button id="profileLoginBtn" class="btn-green" type="button" style="height: 36px;">Увійти і закріпити прогрес</button>
+          <div class="prof-msg hidden" id="profileStatusMsg"></div>
+        </div>
+
+        <div class="prof-section">
+          <div class="prof-label">Автознімки коду (відкат скидання або помилок)</div>
+          <div class="snap-list" id="profileSnapshotsList"></div>
+          <div class="prof-backup-actions">
+            <button id="exportBackupBtn" class="btn-primary" type="button">💾 Завантажити бекап (.json)</button>
+            <button id="importBackupBtn" class="btn-amber" type="button">📂 Відновити з файлу</button>
+            <input id="importBackupFile" type="file" accept=".json,.kodsave.json" class="hidden" aria-hidden="true">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flying 3D Bot Companion -->
+  <div class="flying-bot" id="flyingBot" aria-live="polite" title="Потягни або клікни Байта!">
+    <div class="flying-bot-bubble"></div>
+    <img class="flying-bot-img" src="./assets/bot-idle.png" alt="Асистент Байт">
+    <div class="bot-thruster" aria-hidden="true"></div>
+  </div>
+
+  <script type="module" src="./js/g7/app-g7.js?v=1"></script>
+</body>
+</html>

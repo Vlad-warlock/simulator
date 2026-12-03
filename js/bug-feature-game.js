@@ -46,7 +46,8 @@ export function createBugFeatureGame({
   rushBadgeEl,
   startBtn,
   onShardDelta,
-  onShake
+  onShake,
+  deck: customDeck = DECK
 }) {
   let tickTimer = null;
   let nextTimer = null;
@@ -89,10 +90,10 @@ export function createBugFeatureGame({
   }
 
   function currentCard() {
-    if (!deck.length) deck = shuffle(DECK);
+    if (!deck.length) deck = shuffle(customDeck);
     if (deckIdx >= deck.length) {
       const prev = deck[deck.length - 1];
-      deck = shuffle(DECK);
+      deck = shuffle(customDeck);
       if (deck[0] === prev && deck.length > 1) {
         [deck[0], deck[1]] = [deck[1], deck[0]];
       }
@@ -257,7 +258,7 @@ export function createBugFeatureGame({
     earned = 0;
     combo = 0;
     solved = 0;
-    deck = shuffle(DECK);
+    deck = shuffle(customDeck);
     deckIdx = 0;
     startedAt = performance.now();
     endAt = startedAt + MAX_TIME_MS;

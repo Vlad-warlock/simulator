@@ -52,7 +52,8 @@ export function createSyntaxPuzzleGame({
   rushBadgeEl,
   startBtn,
   onShardDelta,
-  onShake
+  onShake,
+  puzzles = PUZZLES
 }) {
   let tickTimer = null;
   let nextTimer = null;
@@ -97,9 +98,9 @@ export function createSyntaxPuzzleGame({
   }
 
   function currentPuzzle() {
-    if (!order.length) order = shuffleOrder(PUZZLES);
+    if (!order.length) order = shuffleOrder(puzzles);
     if (orderIdx >= order.length) {
-      order = shuffleOrder(PUZZLES);
+      order = shuffleOrder(puzzles);
       orderIdx = 0;
     }
     return order[orderIdx];
@@ -252,7 +253,7 @@ export function createSyntaxPuzzleGame({
     earned = 0;
     combo = 0;
     solved = 0;
-    order = shuffleOrder(PUZZLES);
+    order = shuffleOrder(puzzles);
     orderIdx = 0;
     startedAt = performance.now();
     endAt = startedAt + MAX_TIME_MS;

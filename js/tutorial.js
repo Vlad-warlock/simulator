@@ -56,9 +56,9 @@ const STEPS = [
   }
 ];
 
-function loadState() {
+function loadState(storageKey) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey);
     const parsed = raw ? JSON.parse(raw) : null;
     return {
       seen: Boolean(parsed?.seen),
@@ -69,16 +69,22 @@ function loadState() {
   }
 }
 
-function saveState(st) {
+function saveState(st, storageKey) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    localStorage.setItem(storageKey, JSON.stringify(st));
   } catch {
     // Ignore storage quota errors
   }
 }
 
-export function createTutorial({ onReward, onMobileSwitch }) {
-  const state = loadState();
+export function createTutorial({
+  onReward,
+  onMobileSwitch,
+  steps = STEPS,
+  storageKey = STORAGE_KEY,
+  doneMessage = 'Гайд пройдено! Тримай +2 🪙 на старт, погнали збирати форму 🚀'
+}) {
+  const state = loadState(storageKey);
   let isOpen = false;
   let stepIndex = 0;
   let rootEl = null;
@@ -126,7 +132,7 @@ export function createTutorial({ onReward, onMobileSwitch }) {
 
   function positionStep() {
     if (!isOpen || !rootEl) return;
-    const step = STEPS[stepIndex];
+    const step = steps[stepIndex];
     if (step.mobileView) onMobileSwitch?.(step.mobileView);
 
     const targetEl = document.querySelector(step.target);
@@ -182,14 +188,14 @@ export function createTutorial({ onReward, onMobileSwitch }) {
   }
 
   function renderStep() {
-    const step = STEPS[stepIndex];
+    const step = steps[stepIndex];
     const isFirst = stepIndex === 0;
-    const isLast = stepIndex === STEPS.length - 1;
+    const isLast = stepIndex === steps.length - 1;
     const nextLabel = isLast
       ? (state.rewarded ? 'Готово!' : 'Завершити (+2 🪙)')
       : 'Далі';
 
-    const dots = STEPS.map((_, i) => (
+    const dots = steps.map((_, i) => (
       `<span class="tour-dot${i === stepIndex ? ' active' : i < stepIndex ? ' done' : ''}"></span>`
     )).join('');
 
@@ -201,7 +207,7 @@ export function createTutorial({ onReward, onMobileSwitch }) {
       <h3 class="tour-title">${escapeHtml(step.title)}</h3>
       <p class="tour-body">${escapeHtml(step.body)}</p>
       <div class="tour-foot">
-        <div class="tour-dots" aria-label="Крок ${stepIndex + 1} з ${STEPS.length}">${dots}</div>
+        <div class="tour-dots" aria-label="Крок ${stepIndex + 1} з ${steps.length}">${dots}</div>
         <div class="tour-btns">
           ${isFirst ? '<button class="btn-ghost tour-skip-btn" type="button">Пропустити</button>' : '<button class="btn-ghost tour-prev-btn" type="button">Назад</button>'}
           <button class="btn-primary tour-next-btn" type="button">${escapeHtml(nextLabel)}</button>
@@ -219,7 +225,7 @@ export function createTutorial({ onReward, onMobileSwitch }) {
 
   function open(startAt = 0) {
     ensureDom();
-    stepIndex = Math.max(0, Math.min(STEPS.length - 1, startAt));
+    stepIndex = Math.max(0, Math.min(steps.length - 1, startAt));
     isOpen = true;
     setBotTourMode(true);
     rootEl.classList.add('open');
@@ -235,19 +241,19 @@ export function createTutorial({ onReward, onMobileSwitch }) {
 
     if (completed && !state.rewarded) {
       state.rewarded = true;
-      saveState(state);
+      saveState(state, storageKey);
       onReward?.(2);
       playCoin();
       playSuccess();
       const r = cardEl?.getBoundingClientRect();
       if (r) spawnSparks(r.left + r.width / 2, r.top + r.height / 2, '#fbbf24', 18);
-      botSay('Гайд пройдено! Тримай +2 🪙 на старт, погнали збирати форму 🚀', {
+      botSay(doneMessage, {
         emotion: 'cool',
         sticker: { icon: '🎓', title: 'ГАЙД ПРОЙДЕНО +2 🪙', accent: 'green' },
         duration: 6000
       });
     } else {
-      saveState(state);
+      saveState(state, storageKey);
       if (completed) {
         botSay('Повторили основи! Якщо що, гайд завжди є вгорі праворуч 😉', { emotion: 'happy' });
       }
@@ -255,7 +261,7 @@ export function createTutorial({ onReward, onMobileSwitch }) {
   }
 
   function next() {
-    if (stepIndex >= STEPS.length - 1) {
+    if (stepIndex >= steps.length - 1) {
       close(true);
       return;
     }

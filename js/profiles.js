@@ -11,7 +11,12 @@ const SCOPED_KEYS = [
   'kod_avtomat_tutorial_v1',
   'kod_avtomat_snapshots_v1',
   'kod_avtomat_backup_last_v1',
-  'kod_avtomat_arcade_tab'
+  'kod_avtomat_arcade_tab',
+  'kod_avtomat_g7_state_v1',
+  'kod_avtomat_g7_quiz_v1',
+  'kod_avtomat_g7_tutorial_v1',
+  'kod_avtomat_g7_snapshots_v1',
+  'kod_avtomat_g7_backup_last_v1'
 ];
 
 function mixHash(str) {
@@ -95,7 +100,9 @@ export function hasUnsavedLegacyWork() {
   if (Object.keys(store.profiles).length > 0) return false;
   return Boolean(
     localStorage.getItem('kod_avtomat_state_v2') ||
+    localStorage.getItem('kod_avtomat_g7_state_v1') ||
     localStorage.getItem('kod_avtomat_quiz_v1') ||
+    localStorage.getItem('kod_avtomat_g7_quiz_v1') ||
     localStorage.getItem('kod_avtomat_shop_v1')
   );
 }
@@ -113,7 +120,9 @@ export function syncActiveProfileSnapshot(scoreSummary = null) {
 export function createProfileModal({
   onBeforeSwitch,
   onRestoreSnapshot,
-  onProfileChanged
+  onProfileChanged,
+  snapshotPrefix = '',
+  defaultClass = '10 клас'
 }) {
   const modalEl = document.getElementById('profileModal');
   const legacyNoteEl = document.getElementById('profileLegacyNote');
@@ -143,24 +152,29 @@ export function createProfileModal({
   }
 
   function renderSnapshots() {
-    const list = loadSnapshots();
+    const list = loadSnapshots(snapshotPrefix);
     if (!list.length) {
       snapshotsEl.innerHTML = '<div class="prof-empty">Автоматичні знімки з’являться перед скиданням або зміною рівня.</div>';
       return;
     }
-    snapshotsEl.innerHTML = list.map((snap) => `
+    snapshotsEl.innerHTML = list.map((snap) => {
+      const lenInfo = snap.code?.py != null
+        ? `Python ${snap.code.py.length}`
+        : `HTML ${(snap.code?.html || '').length}`;
+      return `
       <div class="snap-row">
         <div>
           <div class="snap-title">${escapeHtml(snap.reason || 'Знімок коду')}</div>
-          <div class="snap-meta">${formatSnapshotTime(snap.at)} · HTML ${snap.code.html.length} симв.</div>
+          <div class="snap-meta">${formatSnapshotTime(snap.at)} · ${lenInfo} симв.</div>
         </div>
         <button class="btn-primary snap-restore-btn" type="button" data-snap-id="${escapeHtml(snap.id)}">Відновити</button>
       </div>
-    `).join('');
+    `;
+    }).join('');
 
     snapshotsEl.querySelectorAll('.snap-restore-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const target = loadSnapshots().find((s) => s.id === btn.dataset.snapId);
+        const target = loadSnapshots(snapshotPrefix).find((s) => s.id === btn.dataset.snapId);
         if (!target) return;
         onRestoreSnapshot?.(target);
         close();
@@ -205,7 +219,7 @@ export function createProfileModal({
 
   async function submitNewOrLogin() {
     const name = nameInput.value.trim();
-    const cls = classInput.value.trim() || '10 клас';
+    const cls = classInput.value.trim() || defaultClass;
     const pin = pinInput.value.trim();
 
     if (name.length < 2) {
@@ -311,7 +325,7 @@ export function createProfileModal({
     downloadJsonFile(`kod_avtomat_${safeName}.kodsave.json`, {
       format: 'kod_avtomat_backup_v1',
       exportedAt: new Date().toISOString(),
-      student: active || { name: 'Гість', cls: '10 клас' },
+      student: active || { name: 'Гість', cls: defaultClass },
       data: captureScopedKeys()
     });
     setStatus('Файл бекапу збережено! Його можна відкрити на іншому ПК.');

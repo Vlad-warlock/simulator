@@ -2,9 +2,19 @@ const BACKUP_KEY = 'kod_avtomat_backup_last_v1';
 const SNAPSHOTS_KEY = 'kod_avtomat_snapshots_v1';
 const MAX_SNAPSHOTS = 6;
 
-export function saveRollingBackup(snapshotObj) {
+const keyFor = (base, prefix = '') => (prefix ? `${prefix}${base}` : base);
+
+function cloneCode(code) {
+  const out = {};
+  Object.keys(code || {}).forEach((k) => {
+    out[k] = String(code[k] ?? '');
+  });
+  return out;
+}
+
+export function saveRollingBackup(snapshotObj, prefix = '') {
   try {
-    localStorage.setItem(BACKUP_KEY, JSON.stringify({
+    localStorage.setItem(keyFor(BACKUP_KEY, prefix), JSON.stringify({
       savedAt: Date.now(),
       data: snapshotObj
     }));
@@ -13,9 +23,9 @@ export function saveRollingBackup(snapshotObj) {
   }
 }
 
-export function loadRollingBackup() {
+export function loadRollingBackup(prefix = '') {
   try {
-    const raw = localStorage.getItem(BACKUP_KEY);
+    const raw = localStorage.getItem(keyFor(BACKUP_KEY, prefix));
     const parsed = raw ? JSON.parse(raw) : null;
     return parsed?.data && typeof parsed.data === 'object' ? parsed.data : null;
   } catch {
@@ -23,9 +33,9 @@ export function loadRollingBackup() {
   }
 }
 
-export function loadSnapshots() {
+export function loadSnapshots(prefix = '') {
   try {
-    const raw = localStorage.getItem(SNAPSHOTS_KEY);
+    const raw = localStorage.getItem(keyFor(SNAPSHOTS_KEY, prefix));
     const list = raw ? JSON.parse(raw) : [];
     return Array.isArray(list) ? list : [];
   } catch {
@@ -33,39 +43,34 @@ export function loadSnapshots() {
   }
 }
 
-export function pushSnapshot(reason, code, levelId) {
+export function pushSnapshot(reason, code, levelId, prefix = '') {
   if (!code || typeof code !== 'object') return [];
   const nextItem = {
     id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     at: Date.now(),
     reason,
     levelId,
-    code: { html: String(code.html || ''), css: String(code.css || ''), js: String(code.js || '') }
+    code: cloneCode(code)
   };
 
-  const prev = loadSnapshots();
+  const prev = loadSnapshots(prefix);
   const top = prev[0];
-  if (
-    top &&
-    top.code.html === nextItem.code.html &&
-    top.code.css === nextItem.code.css &&
-    top.code.js === nextItem.code.js
-  ) {
+  if (top && codesEqual(top.code, nextItem.code)) {
     return prev;
   }
 
   const updated = [nextItem, ...prev].slice(0, MAX_SNAPSHOTS);
   try {
-    localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(updated));
+    localStorage.setItem(keyFor(SNAPSHOTS_KEY, prefix), JSON.stringify(updated));
   } catch {
     // Ignore storage quota errors
   }
   return updated;
 }
 
-export function clearSnapshots() {
+export function clearSnapshots(prefix = '') {
   try {
-    localStorage.removeItem(SNAPSHOTS_KEY);
+    localStorage.removeItem(keyFor(SNAPSHOTS_KEY, prefix));
   } catch {
     // Ignore
   }
@@ -73,9 +78,11 @@ export function clearSnapshots() {
 
 export function codesEqual(a, b) {
   if (!a || !b) return false;
-  return (a.html || '') === (b.html || '') &&
-    (a.css || '') === (b.css || '') &&
-    (a.js || '') === (b.js || '');
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    if (String(a[k] ?? '') !== String(b[k] ?? '')) return false;
+  }
+  return true;
 }
 
 export function formatSnapshotTime(ts) {

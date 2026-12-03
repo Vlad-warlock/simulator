@@ -22,15 +22,8 @@ const PALETTES = {
 };
 
 export function createCodeRainGame({
-  canvasEl,
-  timerEl,
-  timerFillEl,
-  earnedEl,
-  comboEl,
-  rushBadgeEl,
-  startBtn,
-  onShardDelta,
-  onShake
+  canvasEl, timerEl, timerFillEl, earnedEl, comboEl, rushBadgeEl, startBtn, onShardDelta, onShake,
+  tokenPool = TOKEN_POOL, paddleLabel = '</> ФОРМА', showcaseHint = 'Лови валідні теги · Уникай багів 404'
 }) {
   const ctx = canvasEl.getContext('2d');
   const keys = { left: false, right: false };
@@ -235,7 +228,7 @@ export function createCodeRainGame({
     ctx.font = '700 12px "Cascadia Code", Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('</> ФОРМА', 0, 4);
+    ctx.fillText(paddleLabel, 0, 4);
     ctx.restore();
   }
 
@@ -262,16 +255,16 @@ export function createCodeRainGame({
     paddle.tilt = paddle.squash = 0;
     drawBackground();
     const samples = [
-      { x: Math.round(logicalW * 0.21), y: Math.round(logicalH * 0.28), w: 84, h: 28, kind: 'valid', label: '<form>', tilt: -0.09 },
-      { x: Math.round(logicalW * 0.50), y: Math.round(logicalH * 0.43), w: 112, h: 28, kind: 'gold', label: '200 OK · НБУ', tilt: 0 },
-      { x: Math.round(logicalW * 0.79), y: Math.round(logicalH * 0.30), w: 94, h: 28, kind: 'bug', label: '404 Error', tilt: 0.08 }
+      { x: Math.round(logicalW * 0.21), y: Math.round(logicalH * 0.28), w: 88, h: 28, kind: 'valid', label: tokenPool.valid[0], tilt: -0.09 },
+      { x: Math.round(logicalW * 0.50), y: Math.round(logicalH * 0.43), w: 112, h: 28, kind: 'gold', label: tokenPool.gold[0], tilt: 0 },
+      { x: Math.round(logicalW * 0.79), y: Math.round(logicalH * 0.30), w: 94, h: 28, kind: 'bug', label: tokenPool.bug[0], tilt: 0.08 }
     ];
     samples.forEach((tok) => drawToken(tok, t));
     drawPaddle(t);
     ctx.fillStyle = 'rgba(165, 243, 252, 0.85)';
     ctx.font = '600 11.5px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Лови валідні теги · Уникай багів 404', logicalW / 2, getPaddleY() - 56);
+    ctx.fillText(showcaseHint, logicalW / 2, getPaddleY() - 56);
     showcaseRafId = requestAnimationFrame(drawShowcaseFrame);
   }
 
@@ -285,7 +278,7 @@ export function createCodeRainGame({
     const roll = Math.random();
     const bugChance = 0.20 + diff * 0.02;
     const kind = roll < bugChance ? 'bug' : roll < bugChance + 0.16 ? 'gold' : 'valid';
-    const list = TOKEN_POOL[kind];
+    const list = tokenPool[kind];
     const label = list[Math.floor(Math.random() * list.length)];
     ctx.font = '700 11.5px "Cascadia Code", Consolas, monospace';
     const w = Math.max(70, Math.ceil(ctx.measureText(label).width) + 22);

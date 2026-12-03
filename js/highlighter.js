@@ -48,9 +48,36 @@ function highlightJs(code) {
   return out;
 }
 
+function highlightPython(code) {
+  const escaped = escapeHtml(code);
+  const tokens = [];
+  const mask = (cls, match) => {
+    const id = `__HL_${tokens.length}__`;
+    tokens.push(`<span class="${cls}">${match}</span>`);
+    return id;
+  };
+
+  let out = escaped
+    .replace(/(#[^\n]*)/g, (m) => mask('hl-com', m))
+    .replace(/(&#39;[^&#\n]*?&#39;|&quot;[^&\n]*?&quot;)/g, (m) => mask('hl-str', m))
+    .replace(/\b(from|import|def|return|if|elif|else|for|while|in|True|False|None|and|or|not|as|pass)\b/g,
+      '<span class="hl-kw">$1</span>')
+    .replace(/\b(Tk|messagebox|tkinter|print|input|int|str|float|len)\b/g,
+      '<span class="hl-tag">$1</span>')
+    .replace(/\b([a-zA-Z_][\w]*)(?=\s*\()/g,
+      '<span class="hl-fn">$1</span>')
+    .replace(/\b(\d+)\b/g, '<span class="hl-attr">$1</span>');
+
+  tokens.forEach((html, i) => {
+    out = out.replace(`__HL_${i}__`, html);
+  });
+  return out;
+}
+
 export function highlightCode(code, lang) {
   if (!code) return '\n';
   if (lang === 'css') return highlightCss(code) + '\n';
   if (lang === 'js') return highlightJs(code) + '\n';
+  if (lang === 'py' || lang === 'python') return highlightPython(code) + '\n';
   return highlightHtml(code) + '\n';
 }

@@ -29,7 +29,13 @@ function loadSolvedIds() {
   }
 }
 
-export function createQuizModal({ onReward, onCorrect, onWrong }) {
+export function createQuizModal({
+  onReward,
+  onCorrect,
+  onWrong,
+  questions = QUESTIONS,
+  storageKey = STORAGE_KEY
+}) {
   const modalEl = document.getElementById('quizModal');
   const progressEl = document.getElementById('quizProgress');
   const streakEl = document.getElementById('quizStreak');
@@ -43,7 +49,15 @@ export function createQuizModal({ onReward, onCorrect, onWrong }) {
   const cardEl = document.getElementById('quizCard');
   const practiceBtn = document.getElementById('quizPracticeBtn');
 
-  const solvedIds = loadSolvedIds();
+  const solvedIds = (() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch {
+      return new Set();
+    }
+  })();
   let queue = [];
   let currentQ = null;
   let answered = false;
@@ -52,19 +66,19 @@ export function createQuizModal({ onReward, onCorrect, onWrong }) {
 
   function saveSolved() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify([...solvedIds]));
+      localStorage.setItem(storageKey, JSON.stringify([...solvedIds]));
     } catch {
       // Ignore storage quota errors
     }
   }
 
   function refillQueue() {
-    const unsolved = QUESTIONS.filter((q) => !solvedIds.has(q.id));
-    queue = unsolved.length ? shuffle(unsolved) : (practiceMode ? shuffle(QUESTIONS) : []);
+    const unsolved = questions.filter((q) => !solvedIds.has(q.id));
+    queue = unsolved.length ? shuffle(unsolved) : (practiceMode ? shuffle(questions) : []);
   }
 
   function updateHeaderStats() {
-    progressEl.textContent = `${solvedIds.size} / ${QUESTIONS.length}`;
+    progressEl.textContent = `${solvedIds.size} / ${questions.length}`;
     streakEl.textContent = streak > 0 ? `🔥 Серія: ${streak}` : 'Серія: 0';
   }
 
@@ -80,7 +94,7 @@ export function createQuizModal({ onReward, onCorrect, onWrong }) {
     }
 
     if (queue.length === 0) {
-      if (doneTitleEl) doneTitleEl.textContent = `Усі ${QUESTIONS.length} питань пройдено!`;
+      if (doneTitleEl) doneTitleEl.textContent = `Усі ${questions.length} питань пройдено!`;
       cardEl.classList.add('hidden');
       doneBoxEl.classList.remove('hidden');
       return;
@@ -156,12 +170,12 @@ export function createQuizModal({ onReward, onCorrect, onWrong }) {
   nextBtn.addEventListener('click', renderNextQuestion);
   practiceBtn.addEventListener('click', () => {
     practiceMode = true;
-    queue = shuffle(QUESTIONS);
+    queue = shuffle(questions);
     renderNextQuestion();
   });
 
   function open() {
-    practiceMode = solvedIds.size >= QUESTIONS.length ? practiceMode : false;
+    practiceMode = solvedIds.size >= questions.length ? practiceMode : false;
     if (!currentQ || answered) {
       renderNextQuestion();
     } else {

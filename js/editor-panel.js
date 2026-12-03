@@ -29,7 +29,10 @@ export function createEditorPanel({
   onCodeChange,
   onImmediateSave,
   onOpenProfile,
-  onInsertedWhileHidden
+  onInsertedWhileHidden,
+  tabMeta = TAB_META,
+  storagePrefix = '',
+  indentUnit = '  '
 }) {
   let resetArmTimer = null;
   let lastResetSnap = null;
@@ -139,7 +142,7 @@ export function createEditorPanel({
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', String(active));
     });
-    tabMetaEl.textContent = TAB_META[tab];
+    tabMetaEl.textContent = tabMeta[tab] || TAB_META[tab] || tab;
     syncVisuals();
     updateCursorPos();
   }
@@ -302,7 +305,7 @@ export function createEditorPanel({
 
   function restoreFromSnapshot(snap) {
     const st = getState();
-    pushSnapshot('Перед відновленням', st.code, st.levelId);
+    pushSnapshot('Перед відновленням', st.code, st.levelId, storagePrefix);
     pushEditHistory(st.activeTab, editorEl.value, lastSel.start, lastSel.end);
     st.code = { ...snap.code };
     editorEl.value = st.code[st.activeTab];
@@ -317,7 +320,7 @@ export function createEditorPanel({
     const prevVal = st.code[st.activeTab] || '';
     const now = performance.now();
     if (prevVal.length - editorEl.value.length > 35) {
-      pushSnapshot('Перед великим видаленням', st.code, st.levelId);
+      pushSnapshot('Перед великим видаленням', st.code, st.levelId, storagePrefix);
       undoBtn.classList.remove('hidden');
       botTriggerMeme('bigDelete');
     }
@@ -334,7 +337,7 @@ export function createEditorPanel({
   editorEl.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;
     e.preventDefault();
-    insertQuickText('  ');
+    insertQuickText(indentUnit);
   });
 
   editorEl.addEventListener('scroll', () => {
@@ -433,7 +436,7 @@ export function createEditorPanel({
     clearTimeout(resetArmTimer);
     resetBtn.classList.remove('reset-armed');
     resetBtn.textContent = 'Скинути';
-    const snaps = pushSnapshot('Перед скиданням', st.code, st.levelId);
+    const snaps = pushSnapshot('Перед скиданням', st.code, st.levelId, storagePrefix);
     lastResetSnap = snaps[0] || null;
     pushEditHistory(st.activeTab, editorEl.value, lastSel.start, lastSel.end);
     st.code = { ...lvl.starterCode };

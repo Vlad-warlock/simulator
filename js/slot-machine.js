@@ -282,7 +282,8 @@ export function createSlotMachine({
       const langSprite = {
         html: './assets/reel-html.png',
         css: './assets/reel-css.png',
-        js: './assets/reel-js.png'
+        js: './assets/reel-js.png',
+        py: './assets/reel-js.png'
       };
       batch.forEach((item, i) => {
         if (reelEls[i]) {

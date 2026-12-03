@@ -75,7 +75,12 @@ export function createArcadeModal({
   getCoins,
   getShards,
   onShardsChange,
-  onCoinDelta
+  onCoinDelta,
+  bugfixDeck,
+  puzzleItems,
+  rainTokenPool,
+  rainPaddleLabel,
+  rainShowcaseHint
 }) {
   let activeTab = loadSavedTab();
   let currentRoundPaid = true;
@@ -172,10 +177,16 @@ export function createArcadeModal({
   };
 
   const games = {
-    bugfix: createBugFeatureGame({ ...shared, paneEl: bugfixPane }),
-    puzzle: createSyntaxPuzzleGame({ ...shared, paneEl: puzzlePane }),
+    bugfix: createBugFeatureGame({ ...shared, paneEl: bugfixPane, ...(bugfixDeck ? { deck: bugfixDeck } : {}) }),
+    puzzle: createSyntaxPuzzleGame({ ...shared, paneEl: puzzlePane, ...(puzzleItems ? { puzzles: puzzleItems } : {}) }),
     mole: createMoleGame({ ...shared, lawnEl }),
-    rain: createCodeRainGame({ ...shared, canvasEl })
+    rain: createCodeRainGame({
+      ...shared,
+      canvasEl,
+      ...(rainTokenPool ? { tokenPool: rainTokenPool } : {}),
+      ...(rainPaddleLabel ? { paddleLabel: rainPaddleLabel } : {}),
+      ...(rainShowcaseHint ? { showcaseHint: rainShowcaseHint } : {})
+    })
   };
 
   const panes = {
