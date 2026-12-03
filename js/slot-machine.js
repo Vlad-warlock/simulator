@@ -7,7 +7,7 @@ import { spawnSparks } from './fx.js';
 import { unlockAchievement } from './achievements.js';
 
 export const SPIN_COST = 3;
-export const CASE_COST = 2;
+export const CASE_COST = 1;
 const MODE_KEY = 'kod_avtomat_dispenser_mode';
 
 const REEL_SPRITES = [
@@ -166,7 +166,7 @@ export function createSlotMachine({
       sticker: item.isJunk ? { icon: '🔥', title: 'THIS IS FINE', accent: 'red' } : null
     });
     if (pickOne) {
-      trayEl.innerHTML = '<div class="tray-empty">Картку додано в редактор! Відкрий наступний кейс (2 🪙), коли будеш готовий.</div>';
+      trayEl.innerHTML = `<div class="tray-empty">Картку додано в редактор! Відкрий наступний кейс (${CASE_COST} 🪙), коли будеш готовий.</div>`;
     }
   }
 
@@ -178,7 +178,7 @@ export function createSlotMachine({
   function renderTray(batch, { pickOne = false } = {}) {
     if (!batch || !batch.length) {
       trayEl.innerHTML = mode === 'case'
-        ? '<div class="tray-empty">Натисни «Відкрити кейс (2 🪙)», щоб отримати 3 картки на вибір.</div>'
+        ? `<div class="tray-empty">Натисни «Відкрити кейс (${CASE_COST} 🪙)», щоб отримати 3 картки на вибір.</div>`
         : '<div class="tray-empty">Потягни червоний важіль униз або клікни, щоб отримати 3 картки коду.</div>';
       return;
     }
