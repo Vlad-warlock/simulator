@@ -1,6 +1,5 @@
 import { escapeHtml } from './utils.js';
 import { spawnSparks } from './fx.js';
-import { showRandomChaosMeme } from './meme-overlay.js';
 import { unlockAchievement } from './achievements.js';
 
 const STICKY_NOTES = [
@@ -78,6 +77,18 @@ export function createStickyNote({
   beingDragged = false,
   hintStyle = false
 }) {
+  if (hintStyle) {
+    const existing = [...document.querySelectorAll('.goose-note--hint')].find(
+      (el) => el.querySelector('.note-body')?.textContent === body
+    );
+    if (existing) {
+      existing.classList.remove('pulse-dup');
+      void existing.offsetWidth;
+      existing.classList.add('pulse-dup');
+      return existing;
+    }
+  }
+
   const note = document.createElement('div');
   note.className = `goose-note${beingDragged ? ' being-dragged' : ''}${hintStyle ? ' goose-note--hint' : ''}`;
   const deg = tilt !== null ? tilt : Number(((Math.random() - 0.5) * 6).toFixed(1));
@@ -324,15 +335,10 @@ export function createAnticsEngine(ctx) {
   function runRandomAntic() {
     if (activeAntic) return;
     const roll = Math.random();
-    if (roll < 0.24) stealCursor();
-    else if (roll < 0.48) pullMemeNote();
-    else if (roll < 0.68) stealCoin();
-    else if (roll < 0.84) {
-      showRandomChaosMeme();
-      turboDash();
-    } else {
-      turboDash();
-    }
+    if (roll < 0.25) stealCursor();
+    else if (roll < 0.5) pullMemeNote();
+    else if (roll < 0.72) stealCoin();
+    else turboDash();
   }
 
   function syncAttachments(x, y) {

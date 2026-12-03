@@ -1,30 +1,31 @@
 import { LEVELS, getLevelById, buildCleanSampleSrcdoc } from './levels.js';
-import { initBot, botSay, botFlyTo, botTriggerMeme, REACTIONS } from './bot.js';
+import { initBot, botSay, botFlyTo, flyCurveTo, botTriggerMeme, REACTIONS } from './bot.js';
 import { evaluateCode } from './evaluator.js';
 import { createSlotMachine, SPIN_COST } from './slot-machine.js';
 import { createArcadeModal } from './arcade-modal.js';
 import { createCertificateModal } from './certificate.js';
 import { playCoin, playSuccess, toggleMute } from './sound.js';
 import { escapeHtml, buildPreviewSrcdoc } from './utils.js';
-import { highlightCode } from './highlighter.js';
-import { spawnConfetti, spawnSparks } from './fx.js';
+import { spawnConfetti } from './fx.js';
 import { showFullscreenMeme, showMemeFromPool } from './meme-overlay.js';
 import { unlockAchievement } from './achievements.js';
 import { createQuizModal } from './quiz.js';
 import { createShopModal } from './shop.js';
 import { createTutorial } from './tutorial.js';
+import { saveRollingBackup, loadRollingBackup, pushSnapshot } from './code-guard.js';
+import { createProfileModal, getActiveStudent, syncActiveProfileSnapshot } from './profiles.js';
+import { createEditorPanel } from './editor-panel.js';
 
 const HINT_COST = 2;
-
 const STORAGE_KEY = 'kod_avtomat_state_v2';
 const $ = (id) => document.getElementById(id);
 
 function loadSavedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    return raw ? JSON.parse(raw) : loadRollingBackup();
   } catch {
-    return null;
+    return loadRollingBackup();
   }
 }
 
@@ -46,29 +47,42 @@ const state = {
 let saveTimer = null;
 let previewTimer = null;
 
+function flushPersist() {
+  clearTimeout(saveTimer);
+  const payload = {
+    levelId: state.levelId,
+    coins: state.coins,
+    coinShards: state.coinShards,
+    spins: state.spins,
+    hintsUsed: state.hintsUsed,
+    deckIndex: state.deckIndex,
+    code: state.code
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors
+  }
+  saveRollingBackup(payload);
+  syncActiveProfileSnapshot(state.lastEval ? `${state.lastEval.score}/${state.lastEval.maxScore}` : null);
+}
+
 function persistState() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        levelId: state.levelId,
-        coins: state.coins,
-        coinShards: state.coinShards,
-        spins: state.spins,
-        hintsUsed: state.hintsUsed,
-        deckIndex: state.deckIndex,
-        code: state.code
-      }));
-    } catch {
-      // Ignore storage quota errors
-    }
+    saveTimer = null;
+    flushPersist();
   }, 180);
 }
 
+function flushIfPending() {
+  if (saveTimer !== null) {
+    saveTimer = null;
+    flushPersist();
+  }
+}
+
 const editorEl = $('codeEditor');
-const highlightEl = $('codeHighlight');
-const gutterEl = $('lineGutter');
-const dropZoneEl = $('editorDropZone');
 const previewFrame = $('previewFrame');
 const sampleFrame = $('sampleFrame');
 const previewErrEl = $('previewError');
@@ -79,19 +93,6 @@ const scoreTextEl = $('scoreText');
 function updateCoinsUI() {
   coinCountEl.textContent = String(state.coins);
   farmBtn.classList.toggle('btn-pulse', state.coins < SPIN_COST);
-}
-
-function syncEditorVisuals() {
-  const val = editorEl.value;
-  highlightEl.innerHTML = highlightCode(val, state.activeTab);
-  const count = val.split('\n').length;
-  gutterEl.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n');
-}
-
-function updateCursorPos() {
-  const before = editorEl.value.slice(0, editorEl.selectionStart);
-  const lines = before.split('\n');
-  $('cursorPos').textContent = `Рядок ${lines.length}, Кол ${lines[lines.length - 1].length + 1}`;
 }
 
 function renderPreview() {
@@ -111,52 +112,6 @@ window.addEventListener('message', (e) => {
     previewErrEl.classList.add('visible');
   }
 });
-
-function switchEditorTab(tab) {
-  state.code[state.activeTab] = editorEl.value;
-  state.activeTab = tab;
-  editorEl.value = state.code[tab];
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    const active = btn.dataset.tab === tab;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-selected', String(active));
-  });
-  const metaMap = {
-    html: 'index.html (тіло форми)',
-    css: 'style.css (оформлення й валідація)',
-    js: 'script.js (події, localStorage, API НБУ)'
-  };
-  $('activeTabMeta').textContent = metaMap[tab];
-  syncEditorVisuals();
-  updateCursorPos();
-}
-
-function insertAtCursor(item, sparkX, sparkY) {
-  if (item.lang && item.lang !== state.activeTab) {
-    switchEditorTab(item.lang);
-  }
-  const start = editorEl.selectionStart ?? editorEl.value.length;
-  const end = editorEl.selectionEnd ?? editorEl.value.length;
-  const before = editorEl.value.slice(0, start);
-  const after = editorEl.value.slice(end);
-  const prefix = before && !before.endsWith('\n') ? '\n' : '';
-  const inserted = `${prefix}${item.code}\n`;
-
-  editorEl.value = before + inserted + after;
-  state.code[state.activeTab] = editorEl.value;
-  const nextCaret = before.length + inserted.length;
-  editorEl.selectionStart = editorEl.selectionEnd = nextCaret;
-  editorEl.focus();
-
-  syncEditorVisuals();
-  updateCursorPos();
-  renderPreview();
-  persistState();
-
-  if (sparkX && sparkY) {
-    spawnSparks(sparkX, sparkY, item.isJunk ? '#f43f5e' : '#22d3ee', 12);
-  }
-}
 
 function openCheckModal(evalRes) {
   $('checkModalScore').textContent = `${evalRes.score} / ${evalRes.maxScore}`;
@@ -192,8 +147,7 @@ function runEvaluation(showModal = false) {
   openCheckModal(res);
 
   if (res.hasJunk) {
-    botFlyTo('editor');
-    showMemeFromPool(['fire', 'spongebob']);
+    botFlyTo('preview');
     botTriggerMeme('junkPenalty');
   } else if (res.score === res.maxScore) {
     playSuccess();
@@ -208,10 +162,30 @@ function runEvaluation(showModal = false) {
     botSay(REACTIONS.scoreGood(res.score), { emotion: 'happy', sticker: { icon: '🔥', title: `${res.score} / 12`, accent: 'cyan' } });
   } else {
     botFlyTo('preview');
-    showMemeFromPool(['thinking', 'gosling']);
     botSay(REACTIONS.scoreLow(res.score), { emotion: 'sus' });
   }
   return res;
+}
+
+function pointByteToTarget(target, message, emotion = 'happy') {
+  if (window.innerWidth <= 980) {
+    $('workspace').dataset.mobileView = 'code';
+    document.querySelectorAll('.mobile-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mobileTarget === 'code');
+    });
+  }
+  const pt = target ? editorPanel.focusLine(target.lang, target.line) : null;
+  if (pt) {
+    flyCurveTo(pt.x, pt.y, { duration: 700, trail: true });
+  } else {
+    botFlyTo('editor');
+  }
+  botSay(message, {
+    emotion,
+    sticker: { icon: '💡', title: 'ПІДКАЗКА (-2 🪙)', accent: 'amber' },
+    duration: 0,
+    pinnableHint: true
+  });
 }
 
 function buyHint() {
@@ -221,7 +195,6 @@ function buyHint() {
     return;
   }
   if (state.coins < HINT_COST) {
-    showMemeFromPool(['pain', 'mort']);
     botTriggerMeme('noCoins');
     return;
   }
@@ -232,26 +205,19 @@ function buyHint() {
   persistState();
   playCoin();
   $('checkModal').classList.remove('open');
-  botFlyTo('editor');
 
   if (res.hasJunk) {
-    botSay('Платна підказка: видали з HTML зайві теги (<marquee> або фейкову кнопку «безкоштовні 12 балів»).', {
-      emotion: 'sus',
-      sticker: { icon: '💡', title: 'ПІДКАЗКА (-2 🪙)', accent: 'amber' },
-      duration: 0,
-      pinnableHint: true
-    });
+    pointByteToTarget(
+      res.junkTarget,
+      `Видали у рядку ${res.junkTarget?.line || 1} сміттєвий тег (<marquee> або кнопку «безкоштовні 12 балів»).`,
+      'sus'
+    );
     return;
   }
 
   const nextMissing = res.criteria.find((c) => !c.ok);
   if (nextMissing) {
-    botSay(nextMissing.hint, {
-      emotion: 'happy',
-      sticker: { icon: '💡', title: 'ПІДКАЗКА (-2 🪙)', accent: 'amber' },
-      duration: 0,
-      pinnableHint: true
-    });
+    pointByteToTarget(nextMissing.target, nextMissing.hint, 'happy');
   }
 }
 
@@ -263,23 +229,6 @@ function setPreviewMode(mode) {
   $('viewMineBtn').setAttribute('aria-selected', String(!showSample));
   $('viewSampleBtn').classList.toggle('active', showSample);
   $('viewSampleBtn').setAttribute('aria-selected', String(showSample));
-}
-
-function populateLevelSelect() {
-  const select = $('levelSelect');
-  select.innerHTML = LEVELS.map((lvl) => (
-    `<option value="${escapeHtml(lvl.id)}"${lvl.id === state.levelId ? ' selected' : ''}>${escapeHtml(lvl.title)}</option>`
-  )).join('') + '<option value="soon" disabled>Рівень 2: Анкета замовлення (скоро)</option>';
-
-  select.addEventListener('change', () => {
-    const lvl = getLevelById(select.value);
-    state.levelId = lvl.id;
-    state.code = { ...lvl.starterCode };
-    switchEditorTab('html');
-    renderPreview();
-    runEvaluation(false);
-    persistState();
-  });
 }
 
 const adjustCoinsBy = (delta) => {
@@ -298,7 +247,6 @@ const tutorial = createTutorial({
   }
 });
 
-// Init modules
 initBot({
   botElement: $('flyingBot'),
   dockElement: $('botDock'),
@@ -306,10 +254,54 @@ initBot({
   getCoins: () => state.coins,
   adjustCoins: adjustCoinsBy
 });
-if (tutorial.shouldAutoStart()) {
+
+const activeOnBoot = getActiveStudent();
+if (activeOnBoot && state.spins === 0 && tutorial.shouldAutoStart()) {
   setTimeout(() => tutorial.open(), 420);
-} else {
+} else if (activeOnBoot) {
   setTimeout(() => botTriggerMeme('welcome'), 350);
+}
+
+const editorPanel = createEditorPanel({
+  editorEl,
+  highlightEl: $('codeHighlight'),
+  gutterEl: $('lineGutter'),
+  dropZoneEl: $('editorDropZone'),
+  cursorPosEl: $('cursorPos'),
+  tabMetaEl: $('activeTabMeta'),
+  resetBtn: $('resetCodeBtn'),
+  undoBtn: $('undoResetBtn'),
+  getState: () => state,
+  getLevel: () => getLevelById(state.levelId),
+  onCodeChange: (immediate) => {
+    if (immediate) renderPreview();
+    else scheduleLivePreview();
+    persistState();
+  },
+  onImmediateSave: () => {
+    renderPreview();
+    runEvaluation(false);
+    flushPersist();
+  },
+  onOpenProfile: () => profileModal.open()
+});
+
+function populateLevelSelect() {
+  const select = $('levelSelect');
+  select.innerHTML = LEVELS.map((lvl) => (
+    `<option value="${escapeHtml(lvl.id)}"${lvl.id === state.levelId ? ' selected' : ''}>${escapeHtml(lvl.title)}</option>`
+  )).join('') + '<option value="soon" disabled>Рівень 2: Анкета замовлення (скоро)</option>';
+
+  select.addEventListener('change', () => {
+    pushSnapshot('Перед зміною рівня', state.code, state.levelId);
+    const lvl = getLevelById(select.value);
+    state.levelId = lvl.id;
+    state.code = { ...lvl.starterCode };
+    editorPanel.switchTab('html');
+    renderPreview();
+    runEvaluation(false);
+    flushPersist();
+  });
 }
 
 createSlotMachine({
@@ -322,7 +314,7 @@ createSlotMachine({
   getState: () => state,
   onSpendCoins: (cost) => adjustCoinsBy(-cost),
   onSpinDone: () => { state.spins += 1; state.deckIndex += 1; persistState(); },
-  onInsertSnippet: insertAtCursor
+  onInsertSnippet: editorPanel.insertAtCursor
 });
 
 const moleGame = createArcadeModal({
@@ -359,6 +351,7 @@ const certModal = createCertificateModal({
   breakdownEl: $('certBreakdown'),
   downloadBtn: $('downloadHtmlBtn'),
   copyBtn: $('copyReportBtn'),
+  getActiveStudent,
   getReportData: () => ({
     evalResult: runEvaluation(false),
     spins: state.spins,
@@ -383,69 +376,20 @@ const shopModal = createShopModal({
   onBuy: (_cat, item) => botSay(`Оновив «${item.name}», виглядає круто 🔥`, { emotion: 'cool' })
 });
 
-// Editor bindings + Drag & Drop
-document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.addEventListener('click', () => switchEditorTab(btn.dataset.tab));
-});
+function updateProfileBtn() {
+  const st = getActiveStudent();
+  $('profileBtn').textContent = st ? `👤 ${st.name.split(' ')[0]} · ${st.cls}` : '👤 Увійти';
+}
 
-editorEl.addEventListener('input', () => {
-  const prevLen = (state.code[state.activeTab] || '').length;
-  state.code[state.activeTab] = editorEl.value;
-  syncEditorVisuals();
-  updateCursorPos();
-  scheduleLivePreview();
-  persistState();
-  if (prevLen - editorEl.value.length > 35) {
-    botFlyTo('editor');
-    showMemeFromPool(['huh', 'nervous', 'shocked']);
-    botTriggerMeme('bigDelete');
-  }
-});
-
-editorEl.addEventListener('keydown', (e) => {
-  if (e.key === 'Tab') {
-    e.preventDefault();
-    const start = editorEl.selectionStart;
-    const end = editorEl.selectionEnd;
-    editorEl.value = editorEl.value.slice(0, start) + '  ' + editorEl.value.slice(end);
-    editorEl.selectionStart = editorEl.selectionEnd = start + 2;
+const profileModal = createProfileModal({
+  onBeforeSwitch: () => {
     state.code[state.activeTab] = editorEl.value;
-    syncEditorVisuals();
-    scheduleLivePreview();
-    persistState();
-  }
-});
-
-editorEl.addEventListener('scroll', () => {
-  gutterEl.scrollTop = editorEl.scrollTop;
-  highlightEl.scrollTop = editorEl.scrollTop;
-  highlightEl.scrollLeft = editorEl.scrollLeft;
-});
-editorEl.addEventListener('click', updateCursorPos);
-editorEl.addEventListener('keyup', updateCursorPos);
-
-dropZoneEl.addEventListener('dragover', (e) => {
-  if (e.dataTransfer.types.includes('application/x-kod-snippet')) {
-    e.preventDefault();
-    dropZoneEl.classList.add('drag-over');
-  }
-});
-dropZoneEl.addEventListener('dragleave', () => dropZoneEl.classList.remove('drag-over'));
-dropZoneEl.addEventListener('drop', (e) => {
-  e.preventDefault();
-  dropZoneEl.classList.remove('drag-over');
-  const raw = e.dataTransfer.getData('application/x-kod-snippet');
-  if (!raw) return;
-  try {
-    const item = JSON.parse(raw);
-    insertAtCursor(item, e.clientX, e.clientY);
-    botFlyTo('editor');
-    botSay(item.joke, {
-      emotion: item.isJunk ? 'cringe' : item.isBuggy ? 'sus' : 'happy',
-      sticker: item.isJunk ? { icon: '🔥', title: 'THIS IS FINE', accent: 'red' } : null
-    });
-  } catch {
-    // Ignore invalid drag payload
+    flushPersist();
+  },
+  onRestoreSnapshot: editorPanel.restoreFromSnapshot,
+  onProfileChanged: () => {
+    updateProfileBtn();
+    if (state.spins === 0 && tutorial.shouldAutoStart()) setTimeout(() => tutorial.open(), 320);
   }
 });
 
@@ -456,18 +400,6 @@ $('refreshPreviewBtn').addEventListener('click', () => {
   state.code[state.activeTab] = editorEl.value;
   renderPreview();
 });
-
-$('resetCodeBtn').addEventListener('click', () => {
-  const lvl = getLevelById(state.levelId);
-  state.code = { ...lvl.starterCode };
-  editorEl.value = state.code[state.activeTab];
-  syncEditorVisuals();
-  renderPreview();
-  runEvaluation(false);
-  persistState();
-  botSay('Код скинуто до стартового шаблону.');
-});
-
 $('checkBtn').addEventListener('click', () => runEvaluation(true));
 $('hintBtn').addEventListener('click', buyHint);
 $('checkHintBtn').addEventListener('click', buyHint);
@@ -475,33 +407,28 @@ $('farmBtn').addEventListener('click', moleGame.open);
 $('shopBtn').addEventListener('click', shopModal.open);
 $('quizBtn').addEventListener('click', quizModal.open);
 $('submitBtn').addEventListener('click', certModal.open);
+$('profileBtn').addEventListener('click', profileModal.open);
 $('tourBtn').addEventListener('click', () => tutorial.open(0));
-$('soundBtn').addEventListener('click', () => {
-  $('soundBtn').textContent = toggleMute() ? '🔇' : '🔊';
-});
+$('soundBtn').addEventListener('click', () => { $('soundBtn').textContent = toggleMute() ? '🔇' : '🔊'; });
 
 const closeModalById = (id) => {
   if (id === 'moleModal') moleGame.close();
   else if (id === 'certModal') certModal.close();
   else if (id === 'quizModal') quizModal.close();
   else if (id === 'shopModal') shopModal.close();
+  else if (id === 'profileModal') profileModal.close();
   else if (id === 'checkModal') $('checkModal').classList.remove('open');
 };
 
 document.querySelectorAll('[data-close-modal]').forEach((btn) => {
   btn.addEventListener('click', () => closeModalById(btn.dataset.closeModal));
 });
-
 document.querySelectorAll('.modal-backdrop').forEach((bg) => {
   bg.addEventListener('click', (e) => { if (e.target === bg) closeModalById(bg.id); });
 });
-
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    ['quizModal', 'shopModal', 'checkModal'].forEach(closeModalById);
-  }
+  if (e.key === 'Escape') ['quizModal', 'shopModal', 'checkModal', 'profileModal'].forEach(closeModalById);
 });
-
 document.querySelectorAll('.mobile-tab').forEach((btn) => {
   btn.addEventListener('click', () => {
     $('workspace').dataset.mobileView = btn.dataset.mobileTarget;
@@ -509,14 +436,22 @@ document.querySelectorAll('.mobile-tab').forEach((btn) => {
   });
 });
 
+window.addEventListener('beforeunload', flushIfPending);
+window.addEventListener('pagehide', flushIfPending);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushIfPending(); });
+
 // Bootstrap
+updateProfileBtn();
 shopModal.applyEquipped();
 populateLevelSelect();
 sampleFrame.srcdoc = buildCleanSampleSrcdoc();
 editorEl.value = state.code[state.activeTab];
 $('spinCount').textContent = String(state.spins);
-syncEditorVisuals();
-updateCursorPos();
+editorPanel.syncVisuals();
+editorPanel.updateCursorPos();
 updateCoinsUI();
 renderPreview();
 runEvaluation(false);
+if (!activeOnBoot) {
+  setTimeout(() => profileModal.open(), 220);
+}

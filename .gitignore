@@ -7,4 +7,5 @@ start.bat
 Thumbs.db
 .vscode/
 .idea/
+.agents/
 *.log

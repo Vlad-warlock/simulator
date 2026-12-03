@@ -3,7 +3,6 @@ import { playLever, playTick, playTrash } from './sound.js';
 import { escapeHtml } from './utils.js';
 import { highlightCode } from './highlighter.js';
 import { spawnSparks } from './fx.js';
-import { showMemeFromPool } from './meme-overlay.js';
 import { unlockAchievement } from './achievements.js';
 
 export const SPIN_COST = 3;
@@ -93,12 +92,9 @@ export function createSlotMachine({
           return;
         }
         onInsertSnippet(item, e.clientX, e.clientY);
-        botFlyTo('editor');
-        if (item.isJunk) {
-          showMemeFromPool(['fire', 'spongebob']);
-        }
         botSay(item.joke, {
-          emotion: item.isJunk ? 'cringe' : item.isBuggy ? 'sus' : 'happy'
+          emotion: item.isJunk ? 'cringe' : item.isBuggy ? 'sus' : 'happy',
+          sticker: item.isJunk ? { icon: '🔥', title: 'THIS IS FINE', accent: 'red' } : null
         });
       });
 
@@ -111,7 +107,6 @@ export function createSlotMachine({
     const state = getState();
     if (state.coins < SPIN_COST) {
       botFlyTo('slot');
-      showMemeFromPool(['pain', 'mort']);
       botTriggerMeme('noCoins');
       return;
     }

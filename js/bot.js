@@ -51,6 +51,12 @@ let chaosTimer = null;
 let lastTrailAt = 0;
 let currentEmotion = 'idle';
 let tourActive = false;
+let codingUntil = 0;
+let editorFocused = false;
+
+function isUserCoding() {
+  return editorFocused || performance.now() < codingUntil;
+}
 
 function clampPoint(x, y) {
   const pad = window.innerWidth <= 640 ? 32 : 42;
@@ -268,12 +274,12 @@ export function botFlyTo(zone, parked = false) {
 
 function scheduleNextChaos() {
   clearTimeout(chaosTimer);
-  const delayMs = 10000 + Math.random() * 5000; // Active Chaos: 10-15s
+  const delayMs = 25000 + Math.random() * 13000;
   chaosTimer = setTimeout(() => {
     const readingHint = bubbleEl?.classList.contains('visible') && bubbleEl?.classList.contains('has-actions');
-    if (!tourActive && !isDragging && !isParked && !readingHint && antics && !antics.isBusy()) {
+    if (!tourActive && !isDragging && !isParked && !isUserCoding() && !readingHint && antics && !antics.isBusy()) {
       if (dockEl) dockEl.classList.remove('docked');
-      if (dockStatusEl) dockStatusEl.textContent = 'У польоті, щось задумав 🪿';
+      if (dockStatusEl) dockStatusEl.textContent = 'У польоті, стежу осторонь 🪿';
       antics.runRandomAntic();
     }
     scheduleNextChaos();
@@ -346,6 +352,29 @@ export function initBot({ botElement, dockElement, dockStatusElement, getCoins, 
     mouse.y = e.clientY;
     mouse.seen = true;
   });
+
+  const codeEditorEl = document.getElementById('codeEditor');
+  if (codeEditorEl) {
+    const stepAsideForCoding = () => {
+      editorFocused = true;
+      codingUntil = performance.now() + 7000;
+      if (antics?.isBusy()) antics.cancelAll();
+      if (!isDragging && !tourActive && !isParked) {
+        const dockPt = getDockPoint();
+        if (Math.hypot(pos.x - dockPt.x, pos.y - dockPt.y) > 90) {
+          flyCurveTo(dockPt.x, dockPt.y, { duration: 650, trail: false });
+        }
+      }
+    };
+    codeEditorEl.addEventListener('focus', stepAsideForCoding);
+    codeEditorEl.addEventListener('input', () => {
+      codingUntil = performance.now() + 7000;
+    });
+    codeEditorEl.addEventListener('blur', () => {
+      editorFocused = false;
+      codingUntil = performance.now() + 2500;
+    });
+  }
 
   // Escape always cancels any active prank safely
   document.addEventListener('keydown', (e) => {

@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Код-Автомат: Збери Форму</title>
   <link rel="icon" type="image/png" href="./assets/bot-idle.png">
-  <link rel="stylesheet" href="./css/tokens.css">
-  <link rel="stylesheet" href="./css/layout.css">
-  <link rel="stylesheet" href="./css/components.css">
-  <link rel="stylesheet" href="./css/preview.css">
-  <link rel="stylesheet" href="./css/modals.css">
-  <link rel="stylesheet" href="./css/arcade.css">
+  <link rel="stylesheet" href="./css/tokens.css?v=3">
+  <link rel="stylesheet" href="./css/layout.css?v=3">
+  <link rel="stylesheet" href="./css/components.css?v=3">
+  <link rel="stylesheet" href="./css/preview.css?v=3">
+  <link rel="stylesheet" href="./css/modals.css?v=3">
+  <link rel="stylesheet" href="./css/arcade.css?v=3">
+  <link rel="stylesheet" href="./css/profiles.css?v=3">
 </head>
 <body>
   <div class="app-shell">
@@ -48,6 +49,7 @@
         </div>
         <button id="checkBtn" class="hud-btn btn-primary" type="button">Перевірити</button>
         <button id="submitBtn" class="hud-btn btn-green" type="button">Здати роботу</button>
+        <button id="profileBtn" class="hud-btn profile-hud-btn" type="button" title="Профіль учня, перемикання та резервні копії">👤 Гість</button>
         <button id="tourBtn" class="hud-btn" type="button" title="Інтерактивний гайд від Байта">❓ Гайд</button>
         <button id="soundBtn" class="hud-btn sound-btn" type="button" title="Увімкнути або вимкнути звук" aria-label="Перемкнути звук">🔊</button>
       </div>
@@ -121,6 +123,7 @@
             <span>Перетягни картку сюди, сайт оновиться сам</span>
             <div class="editor-footer-right">
               <span id="cursorPos">Рядок 1, Кол 1</span>
+              <button id="undoResetBtn" class="undo-btn hidden" type="button" title="Повернути код зі збереженого знімка">↩️ Відновити</button>
               <button id="resetCodeBtn" class="btn-ghost" type="button">Скинути</button>
             </div>
           </div>
@@ -348,6 +351,62 @@
     </div>
   </div>
 
+  <!-- Modal: Student Profile & Anti-Loss Backups -->
+  <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal modal-profile">
+      <div class="modal-header">
+        <div class="modal-title" id="profileModalTitle">👤 Вхід учня та захист коду</div>
+        <button class="btn-ghost" type="button" data-close-modal="profileModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="prof-banner hidden" id="profileLegacyNote">
+          🛡️ Знайдено роботу, яку ти вже наклацав у браузері — вона автоматично збережеться за першим профілем, який увійде!
+        </div>
+
+        <div class="prof-section hidden" id="profileExistingWrap">
+          <div class="prof-label">Профілі на цьому ПК (натисни, щоб перемкнутися з PIN)</div>
+          <div class="prof-chips" id="profileExistingList"></div>
+          <div class="prof-pin-box hidden" id="profilePinUnlock">
+            <span>PIN для <strong id="unlockTargetLabel"></strong>:</span>
+            <input id="unlockPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+            <button id="unlockConfirmBtn" class="btn-primary" type="button">Увійти</button>
+            <button id="unlockCancelBtn" class="btn-ghost" type="button">Скасувати</button>
+          </div>
+        </div>
+
+        <div class="prof-section">
+          <div class="prof-label">Новий учень або швидкий вхід за своїм іменем</div>
+          <div class="prof-form-grid">
+            <div class="field-group">
+              <label for="profileNameInput">Прізвище та ім’я</label>
+              <input id="profileNameInput" type="text" placeholder="Коваленко Максим">
+            </div>
+            <div class="field-group">
+              <label for="profileClassInput">Клас</label>
+              <input id="profileClassInput" type="text" placeholder="10-А">
+            </div>
+            <div class="field-group">
+              <label for="profilePinInput">PIN (4 цифри)</label>
+              <input id="profilePinInput" type="password" inputmode="numeric" maxlength="4" placeholder="1234">
+            </div>
+          </div>
+          <button id="profileLoginBtn" class="btn-green" type="button" style="height: 36px;">Увійти і закріпити прогрес</button>
+          <div class="prof-msg hidden" id="profileStatusMsg"></div>
+        </div>
+
+        <div class="prof-section">
+          <div class="prof-label">Автознімки коду (відкат скидання або помилок)</div>
+          <div class="snap-list" id="profileSnapshotsList"></div>
+          <div class="prof-backup-actions">
+            <button id="exportBackupBtn" class="btn-primary" type="button">💾 Завантажити бекап (.json)</button>
+            <button id="importBackupBtn" class="btn-amber" type="button">📂 Відновити з файлу</button>
+            <input id="importBackupFile" type="file" accept=".json,.kodsave.json" class="hidden" aria-hidden="true">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Flying 3D Bot Companion -->
   <div class="flying-bot" id="flyingBot" aria-live="polite" title="Потягни або клікни Байта!">
     <div class="flying-bot-bubble"></div>
@@ -355,6 +414,6 @@
     <div class="bot-thruster" aria-hidden="true"></div>
   </div>
 
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=3"></script>
 </body>
 </html>

@@ -1,0 +1,185 @@
+/* ==================== STUDENT PROFILES & BACKUP GUARD ==================== */
+.profile-hud-btn {
+  max-width: 175px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-color: rgba(34, 211, 238, 0.35);
+  background: rgba(34, 211, 238, 0.08);
+  color: var(--text-main);
+}
+
+.profile-hud-btn:hover:not(:disabled) {
+  border-color: var(--accent-cyan);
+  background: rgba(34, 211, 238, 0.16);
+}
+
+.undo-btn {
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  font-size: 11.5px;
+  padding: 2px 8px;
+}
+
+.undo-btn.hidden,
+.prof-section.hidden,
+.prof-msg.hidden {
+  display: none;
+}
+
+.reset-armed {
+  color: #fda4af !important;
+  border-color: rgba(244, 63, 94, 0.65) !important;
+  background: rgba(244, 63, 94, 0.18) !important;
+}
+
+.modal-profile {
+  max-width: 520px;
+}
+
+.prof-banner {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font-size: 12px;
+  color: #a7f3d0;
+}
+
+.prof-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.prof-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.prof-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prof-chip {
+  font-size: 12px;
+  padding: 5px 9px;
+  background: var(--bg-input);
+}
+
+.prof-chip.active {
+  border-color: var(--accent-green);
+  background: rgba(16, 185, 129, 0.14);
+  color: #a7f3d0;
+}
+
+.prof-pin-box {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-size: 12px;
+}
+
+.prof-pin-box input {
+  width: 84px;
+  height: 32px;
+  padding: 0 8px;
+  text-align: center;
+  letter-spacing: 0.2em;
+  font-family: var(--font-mono);
+}
+
+.prof-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 90px 92px;
+  gap: 8px;
+}
+
+.prof-form-grid input {
+  width: 100%;
+  height: 34px;
+  padding: 0 9px;
+}
+
+.prof-msg {
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  color: #cffafe;
+}
+
+.prof-msg.error {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.48);
+  color: #fda4af;
+}
+
+.snap-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 136px;
+  overflow-y: auto;
+}
+
+.snap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 9px;
+}
+
+.snap-title {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.snap-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.snap-restore-btn {
+  font-size: 11.5px;
+  padding: 4px 8px;
+}
+
+.prof-empty {
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 6px 2px;
+}
+
+.prof-backup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.prof-backup-actions button {
+  height: 34px;
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .prof-form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .prof-form-grid .field-group:first-child {
+    grid-column: 1 / -1;
+  }
+}
