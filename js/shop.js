@@ -39,7 +39,7 @@ export const SHOP_CATALOG = {
       desc: 'Кіт у навушниках зі світними очима',
       price: 16,
       rarity: 'Рідкісний',
-      previewImg: './assets/bot-cat.svg'
+      previewImg: './assets/bot-cat.png'
     },
     {
       id: 'crt',
@@ -72,7 +72,7 @@ export const SHOP_CATALOG = {
       desc: 'Гусак-бешкетник у темних окулярах',
       price: 30,
       rarity: 'Легендарний',
-      previewImg: './assets/bot-goose.svg'
+      previewImg: './assets/bot-goose.png'
     }
   ],
   theme: [

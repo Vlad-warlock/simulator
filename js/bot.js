@@ -16,10 +16,10 @@ const EMOTION_SPRITES = {
 };
 
 const MODEL_SPRITES = {
-  cat: './assets/bot-cat.svg',
+  cat: './assets/bot-cat.png',
   crt: './assets/bot-crt.svg',
   ghost: './assets/bot-ghost.png',
-  goose: './assets/bot-goose.svg'
+  goose: './assets/bot-goose.png'
 };
 
 let currentModel = 'byte_classic';
