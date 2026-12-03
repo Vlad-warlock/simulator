@@ -1,5 +1,6 @@
 import { botFlyTo, botSay, botTriggerMeme } from './bot.js';
 import { playCoin, playLever, playTick, playTrash } from './sound.js';
+import { playLootboxReveal } from './lootbox-overlay.js';
 import { escapeHtml } from './utils.js';
 import { highlightCode } from './highlighter.js';
 import { spawnSparks } from './fx.js';
@@ -296,7 +297,7 @@ export function createSlotMachine({
     }, 640);
   }
 
-  function openCase() {
+  async function openCase() {
     if (isSpinning) return;
     const state = getState();
     if (state.coins < CASE_COST) {
@@ -304,18 +305,34 @@ export function createSlotMachine({
       botTriggerMeme('noCoins');
       return;
     }
+
+    isSpinning = true;
+    if (openCaseBtn) openCaseBtn.disabled = true;
+
     botFlyTo('slot');
     onSpendCoins(CASE_COST);
-    playCoin();
-    const caseBtnRect = openCaseBtn?.getBoundingClientRect();
-    if (caseBtnRect) {
-      spawnSparks(caseBtnRect.left + caseBtnRect.width / 2, caseBtnRect.top + caseBtnRect.height / 2, '#22d3ee', 14);
-    }
     const batch = buildCaseBatch(getLevel());
+
+    try {
+      await playLootboxReveal({ batch });
+    } finally {
+      isSpinning = false;
+      if (openCaseBtn) openCaseBtn.disabled = false;
+    }
+
     onSpinDone();
     spinCountEl.textContent = String(getState().spins);
     renderTray(batch, { pickOne: true });
-    botSay('Скинув кейс на 3 картки! Уважно прочитай код і забери 1 потрібну 🧠', { emotion: 'happy' });
+
+    const trayRect = trayEl.getBoundingClientRect();
+    const hasTrap = batch.some((c) => c.isJunk);
+    spawnSparks(trayRect.left + trayRect.width / 2, trayRect.top + 32, hasTrap ? '#f59e0b' : '#22d3ee', 18);
+
+    if (hasTrap) {
+      botSay('Кейс відкрито! Уважно: серед 3 карток є пастка — забери лише потрібний код 🧠', { emotion: 'sus' });
+    } else {
+      botSay('Кейс відкрито! Уважно прочитай код і забери 1 потрібну картку 🧠', { emotion: 'happy' });
+    }
   }
 
   modeTabBtns.forEach((btn) => {
