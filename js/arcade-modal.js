@@ -1,5 +1,5 @@
-import { createMoleGame } from './mole-game.js';
-import { createCodeRainGame } from './code-rain-game.js';
+import { createMoleGame } from './mole-game.js?v=11';
+import { createCodeRainGame } from './code-rain-game.js?v=11';
 import { createBugFeatureGame } from './bug-feature-game.js';
 import { createSyntaxPuzzleGame } from './syntax-puzzle-game.js';
 import { playCoin } from './sound.js';

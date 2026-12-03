@@ -2,7 +2,7 @@ import { LEVELS, getLevelById, buildCleanSampleSrcdoc } from './levels.js';
 import { initBot, botSay, botFlyTo, flyCurveTo, botTriggerMeme, REACTIONS } from './bot.js';
 import { evaluateCode } from './evaluator.js';
 import { createSlotMachine, SPIN_COST } from './slot-machine.js?v=9';
-import { createArcadeModal } from './arcade-modal.js';
+import { createArcadeModal } from './arcade-modal.js?v=11';
 import { createCertificateModal } from './certificate.js';
 import { playCoin, playSuccess, toggleMute } from './sound.js';
 import { escapeHtml, buildPreviewSrcdoc } from './utils.js';

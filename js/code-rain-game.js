@@ -6,13 +6,19 @@ import { unlockAchievement } from './achievements.js';
 
 const ROUND_SECONDS = 15;
 const MAX_TIME_MS = ROUND_SECONDS * 1000;
-const PADDLE_W = 98;
-const PADDLE_H = 22;
+const PADDLE_W = 112;
+const PADDLE_H = 26;
 
 const TOKEN_POOL = {
   valid: ['<form>', 'required', ':valid', 'fetch()', '<input>', 'JSON.parse'],
   gold: ['200 OK · НБУ', 'localStorage'],
   bug: ['404 Error', '<marquee>', 'SyntaxError', 'undefined']
+};
+
+const PALETTES = {
+  gold: { bg: 'rgba(245, 158, 11, 0.26)', top: 'rgba(253, 224, 71, 0.42)', border: '#fbbf24', text: '#fef3c7', glow: 'rgba(245, 158, 11, 0.65)', spark: '#fde047' },
+  bug: { bg: 'rgba(244, 63, 94, 0.26)', top: 'rgba(253, 164, 175, 0.40)', border: '#fb7185', text: '#ffe4e6', glow: 'rgba(244, 63, 94, 0.65)', spark: '#fda4af' },
+  valid: { bg: 'rgba(14, 165, 233, 0.22)', top: 'rgba(165, 243, 252, 0.36)', border: '#38bdf8', text: '#e0f2fe', glow: 'rgba(34, 211, 238, 0.58)', spark: '#67e8f9' }
 };
 
 export function createCodeRainGame({
@@ -34,6 +40,7 @@ export function createCodeRainGame({
   const getPaddleY = () => logicalH - 34;
 
   let rafId = null;
+  let showcaseRafId = null;
   let active = false;
   let startedAt = 0;
   let endAt = 0;
@@ -115,33 +122,18 @@ export function createCodeRainGame({
     ctx.fillStyle = '#070f1d';
     ctx.fillRect(0, 0, logicalW, logicalH);
 
-    const emitterGlow = ctx.createRadialGradient(
-      paddle.x,
-      getPaddleY() - 8,
-      6,
-      paddle.x,
-      getPaddleY() - 8,
-      140
-    );
-    emitterGlow.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
-    emitterGlow.addColorStop(1, 'rgba(34, 211, 238, 0)');
-    ctx.fillStyle = emitterGlow;
+    const glow = ctx.createRadialGradient(paddle.x, getPaddleY() - 8, 6, paddle.x, getPaddleY() - 8, 140);
+    glow.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
+    glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = glow;
     ctx.fillRect(0, 0, logicalW, logicalH);
 
     ctx.strokeStyle = 'rgba(34, 211, 238, 0.08)';
     ctx.lineWidth = 1;
-    for (let x = 24; x < logicalW; x += 36) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, logicalH);
-      ctx.stroke();
-    }
-    for (let y = 24; y < logicalH; y += 36) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(logicalW, y);
-      ctx.stroke();
-    }
+    ctx.beginPath();
+    for (let x = 24; x < logicalW; x += 36) { ctx.moveTo(x, 0); ctx.lineTo(x, logicalH); }
+    for (let y = 24; y < logicalH; y += 36) { ctx.moveTo(0, y); ctx.lineTo(logicalW, y); }
+    ctx.stroke();
 
     if (flashRed > 0.01) {
       ctx.fillStyle = `rgba(244, 63, 94, ${(flashRed * 0.28).toFixed(3)})`;
@@ -149,71 +141,101 @@ export function createCodeRainGame({
     }
   }
 
-  function drawToken(tok) {
-    const palette = tok.kind === 'gold'
-      ? { bg: 'rgba(245, 158, 11, 0.24)', border: '#fbbf24', text: '#fef3c7', glow: 'rgba(245, 158, 11, 0.55)' }
-      : tok.kind === 'bug'
-        ? { bg: 'rgba(244, 63, 94, 0.24)', border: '#fb7185', text: '#ffe4e6', glow: 'rgba(244, 63, 94, 0.55)' }
-        : { bg: 'rgba(14, 165, 233, 0.20)', border: '#38bdf8', text: '#e0f2fe', glow: 'rgba(34, 211, 238, 0.5)' };
-
+  function drawSparks(cx, cy, color, t, count, spreadX, height) {
     ctx.save();
+    ctx.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const phase = (t * 0.55 + i / count) % 1;
+      ctx.globalAlpha = (1 - phase) * 0.85;
+      ctx.beginPath();
+      ctx.arc(cx + Math.sin(i * 2.4 + t * 1.4) * spreadX, cy - phase * height, i % 2 === 0 ? 1.5 : 1.05, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 
-    // Vertical neon motion trail behind falling block
-    const trailGrad = ctx.createLinearGradient(tok.x, tok.y - 44, tok.x, tok.y);
-    trailGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    trailGrad.addColorStop(1, palette.bg);
-    ctx.fillStyle = trailGrad;
-    ctx.fillRect(tok.x - tok.w * 0.36, tok.y - 44, tok.w * 0.72, 40);
+  function drawToken(tok, t = performance.now() / 1000) {
+    const p = PALETTES[tok.kind] || PALETTES.valid;
+    ctx.save();
+    const colGrad = ctx.createLinearGradient(tok.x, tok.y - 56, tok.x, tok.y);
+    colGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    colGrad.addColorStop(1, p.bg);
+    ctx.fillStyle = colGrad;
+    ctx.fillRect(tok.x - tok.w * 0.34, tok.y - 56, tok.w * 0.68, 52);
+    drawSparks(tok.x, tok.y - 8, p.spark, t + tok.x * 0.01, 4, tok.w * 0.28, 44);
 
     ctx.translate(tok.x, tok.y);
     if (tok.tilt) ctx.rotate(tok.tilt);
-
-    ctx.shadowColor = palette.glow;
-    ctx.shadowBlur = 12;
-    roundRectPath(-tok.w / 2, -tok.h / 2, tok.w, tok.h, 6);
-    ctx.fillStyle = palette.bg;
+    ctx.shadowColor = p.glow;
+    ctx.shadowBlur = 16;
+    roundRectPath(-tok.w / 2, -tok.h / 2, tok.w, tok.h, 7);
+    const bodyGrad = ctx.createLinearGradient(0, -tok.h / 2, 0, tok.h / 2);
+    bodyGrad.addColorStop(0, p.top);
+    bodyGrad.addColorStop(0.28, p.bg);
+    bodyGrad.addColorStop(1, 'rgba(8, 15, 29, 0.84)');
+    ctx.fillStyle = bodyGrad;
     ctx.fill();
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = palette.border;
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = p.border;
     ctx.stroke();
 
     ctx.shadowBlur = 0;
-    ctx.fillStyle = palette.text;
-    ctx.font = '700 11.5px "Cascadia Code", Consolas, monospace';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.fillRect(-tok.w / 2 + 8, -tok.h / 2 + 2, tok.w - 16, 1.5);
+    ctx.fillStyle = p.text;
+    ctx.font = '700 12px "Cascadia Code", Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(tok.label, 0, 0.5);
     ctx.restore();
   }
 
-  function drawPaddle() {
+  function drawPaddle(t = performance.now() / 1000) {
+    const py = getPaddleY();
+    drawSparks(paddle.x, py - 10, '#67e8f9', t, 7, PADDLE_W * 0.3, 46);
     ctx.save();
-    ctx.translate(paddle.x, getPaddleY());
+    ctx.translate(paddle.x, py);
     ctx.rotate(paddle.tilt);
-    const sx = 1 + paddle.squash * 0.14;
-    const sy = 1 - paddle.squash * 0.18;
-    ctx.scale(sx, sy);
+    ctx.scale(1 + paddle.squash * 0.14, 1 - paddle.squash * 0.18);
 
-    const grad = ctx.createLinearGradient(-PADDLE_W / 2, 0, PADDLE_W / 2, 0);
-    grad.addColorStop(0, '#0ea5e9');
-    grad.addColorStop(0.5, '#22d3ee');
-    grad.addColorStop(1, '#10b981');
+    const hw = PADDLE_W / 2;
+    const hh = PADDLE_H / 2;
+    ctx.beginPath();
+    ctx.moveTo(-hw - 8, -hh - 6);
+    ctx.lineTo(-hw + 10, -hh - 6);
+    ctx.lineTo(-hw + 14, -hh + 3);
+    ctx.lineTo(hw - 14, -hh + 3);
+    ctx.lineTo(hw - 10, -hh - 6);
+    ctx.lineTo(hw + 8, -hh - 6);
+    ctx.lineTo(hw + 2, hh + 3);
+    ctx.lineTo(-hw - 2, hh + 3);
+    ctx.closePath();
 
-    roundRectPath(-PADDLE_W / 2, -PADDLE_H / 2, PADDLE_W, PADDLE_H, 6);
-    ctx.fillStyle = '#0f172a';
+    const hullGrad = ctx.createLinearGradient(0, -hh - 6, 0, hh + 3);
+    hullGrad.addColorStop(0, '#273d5c');
+    hullGrad.addColorStop(0.55, '#122136');
+    hullGrad.addColorStop(1, '#09111f');
+    ctx.shadowColor = 'rgba(45, 212, 191, 0.58)';
+    ctx.shadowBlur = 15;
+    ctx.fillStyle = hullGrad;
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#2dd4bf';
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(34, 211, 238, 0.28)';
-    ctx.fillRect(-PADDLE_W / 2 + 8, -PADDLE_H / 2 + 1, PADDLE_W - 16, 3);
+    ctx.shadowBlur = 0;
+    roundRectPath(-hw + 13, -hh + 4, PADDLE_W - 26, PADDLE_H - 4, 4);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+    ctx.stroke();
 
     ctx.fillStyle = '#e0f2fe';
     ctx.font = '700 12px "Cascadia Code", Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('</> ФОРМА', 0, 1);
+    ctx.fillText('</> ФОРМА', 0, 4);
     ctx.restore();
   }
 
@@ -229,66 +251,58 @@ export function createCodeRainGame({
     });
   }
 
-  function drawShowcase() {
+  function drawShowcaseFrame() {
+    if (active || canvasEl.closest('.hidden')) {
+      showcaseRafId = null;
+      return;
+    }
+    const t = performance.now() / 1000;
     syncCanvasDpr();
     paddle.x = logicalW / 2;
-    paddle.tilt = 0;
-    paddle.squash = 0;
+    paddle.tilt = paddle.squash = 0;
     drawBackground();
-
     const samples = [
-      { x: Math.round(logicalW * 0.21), y: Math.round(logicalH * 0.28), w: 80, h: 26, kind: 'valid', label: '<form>', tilt: -0.09 },
-      { x: Math.round(logicalW * 0.50), y: Math.round(logicalH * 0.42), w: 108, h: 26, kind: 'gold', label: '200 OK · НБУ', tilt: 0 },
-      { x: Math.round(logicalW * 0.79), y: Math.round(logicalH * 0.30), w: 90, h: 26, kind: 'bug', label: '404 Error', tilt: 0.08 }
+      { x: Math.round(logicalW * 0.21), y: Math.round(logicalH * 0.28), w: 84, h: 28, kind: 'valid', label: '<form>', tilt: -0.09 },
+      { x: Math.round(logicalW * 0.50), y: Math.round(logicalH * 0.43), w: 112, h: 28, kind: 'gold', label: '200 OK · НБУ', tilt: 0 },
+      { x: Math.round(logicalW * 0.79), y: Math.round(logicalH * 0.30), w: 94, h: 28, kind: 'bug', label: '404 Error', tilt: 0.08 }
     ];
-    samples.forEach(drawToken);
-    drawPaddle();
-
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.92)';
+    samples.forEach((tok) => drawToken(tok, t));
+    drawPaddle(t);
+    ctx.fillStyle = 'rgba(165, 243, 252, 0.85)';
     ctx.font = '600 11.5px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Лови валідні теги · Уникай багів 404', logicalW / 2, getPaddleY() - 54);
+    ctx.fillText('Лови валідні теги · Уникай багів 404', logicalW / 2, getPaddleY() - 56);
+    showcaseRafId = requestAnimationFrame(drawShowcaseFrame);
+  }
+
+  function drawShowcase() {
+    cancelAnimationFrame(showcaseRafId);
+    showcaseRafId = requestAnimationFrame(drawShowcaseFrame);
   }
 
   function spawnToken() {
     const { diff } = getDifficulty();
     const roll = Math.random();
     const bugChance = 0.20 + diff * 0.02;
-    const goldChance = 0.16;
-    const kind = roll < bugChance ? 'bug' : roll < bugChance + goldChance ? 'gold' : 'valid';
+    const kind = roll < bugChance ? 'bug' : roll < bugChance + 0.16 ? 'gold' : 'valid';
     const list = TOKEN_POOL[kind];
     const label = list[Math.floor(Math.random() * list.length)];
     ctx.font = '700 11.5px "Cascadia Code", Consolas, monospace';
     const w = Math.max(70, Math.ceil(ctx.measureText(label).width) + 22);
     const margin = w / 2 + 12;
-
     let x = margin + Math.random() * Math.max(20, logicalW - margin * 2);
     for (let attempt = 0; attempt < 4; attempt++) {
       const candidate = margin + Math.random() * Math.max(20, logicalW - margin * 2);
-      const clash = tokens.some((t) => t.y < 64 && Math.abs(t.x - candidate) < (t.w + w) * 0.55);
+      if (!tokens.some((t) => t.y < 64 && Math.abs(t.x - candidate) < (t.w + w) * 0.55)) { x = candidate; break; }
       x = candidate;
-      if (!clash) break;
     }
-
     const baseSpeed = 135 + diff * 20 + Math.random() * 45;
-    tokens.push({
-      x,
-      y: -18,
-      w,
-      h: 26,
-      vy: kind === 'gold' ? baseSpeed * 1.12 : baseSpeed,
-      kind,
-      label,
-      tilt: kind === 'gold' ? 0 : (Math.random() - 0.5) * 0.16
-    });
+    tokens.push({ x, y: -18, w, h: 28, vy: kind === 'gold' ? baseSpeed * 1.12 : baseSpeed, kind, label, tilt: kind === 'gold' ? 0 : (Math.random() - 0.5) * 0.16 });
   }
 
   function canvasToClient(lx, ly) {
     const r = canvasEl.getBoundingClientRect();
-    return {
-      x: r.left + (lx / logicalW) * r.width,
-      y: r.top + (ly / logicalH) * r.height
-    };
+    return { x: r.left + (lx / logicalW) * r.width, y: r.top + (ly / logicalH) * r.height };
   }
 
   function handleCatch(tok) {
@@ -337,13 +351,8 @@ export function createCodeRainGame({
           ? '+3 🧩 200 OK!'
           : '+1 🧩';
     spawnSparks(screenPt.x, screenPt.y, sparkColor, res.minted > 0 ? 15 : 9);
-    popups.push({
-      x: tok.x,
-      y: paddleY - 18,
-      text,
-      color: res.minted > 0 || tok.kind === 'gold' || comboBonus ? '#fde68a' : '#67e8f9',
-      alpha: 1
-    });
+    const color = res.minted > 0 || tok.kind === 'gold' || comboBonus ? '#fde68a' : '#67e8f9';
+    popups.push({ x: tok.x, y: paddleY - 18, text, color, alpha: 1 });
     updateHud(rem / MAX_TIME_MS);
   }
 
@@ -364,15 +373,11 @@ export function createCodeRainGame({
     if (!active) return;
     const dt = Math.min(0.05, (now - lastFrameAt) / 1000);
     lastFrameAt = now;
-
     const remMs = Math.max(0, endAt - now);
     const nextSec = Math.ceil(remMs / 1000);
     if (nextSec !== timeLeft) timeLeft = nextSec;
     updateHud(remMs / MAX_TIME_MS);
-    if (remMs <= 0) {
-      finishRound();
-      return;
-    }
+    if (remMs <= 0) { finishRound(); return; }
 
     const { diff } = getDifficulty();
     if (now >= nextSpawnAt) {
@@ -407,36 +412,32 @@ export function createCodeRainGame({
         continue;
       }
       if (tok.y - tok.h / 2 > logicalH + 10) {
-        if (tok.kind !== 'bug' && combo > 0) {
-          combo = 0;
-        }
+        if (tok.kind !== 'bug' && combo > 0) combo = 0;
         continue;
       }
       alive.push(tok);
     }
     tokens = alive;
-
-    popups.forEach((p) => {
-      p.y -= 36 * dt;
-      p.alpha -= dt * 1.65;
-    });
+    popups.forEach((p) => { p.y -= 36 * dt; p.alpha -= dt * 1.65; });
     popups = popups.filter((p) => p.alpha > 0.02);
 
+    const t = now / 1000;
     syncCanvasDpr();
     drawBackground();
-    tokens.forEach(drawToken);
-    drawPaddle();
+    tokens.forEach((tok) => drawToken(tok, t));
+    drawPaddle(t);
     drawPopups();
-
     rafId = requestAnimationFrame(step);
   }
 
   function stop(resetBtn = true) {
     active = false;
+    flashRed = 0;
     cancelAnimationFrame(rafId);
+    cancelAnimationFrame(showcaseRafId);
     rafId = null;
-    keys.left = false;
-    keys.right = false;
+    showcaseRafId = null;
+    keys.left = keys.right = false;
     if (rushBadgeEl) rushBadgeEl.classList.remove('visible');
     if (resetBtn) {
       startBtn.disabled = false;
@@ -449,20 +450,14 @@ export function createCodeRainGame({
     stop(false);
     active = true;
     timeLeft = ROUND_SECONDS;
-    earned = 0;
-    combo = 0;
-    bugsCaught = 0;
-    flashRed = 0;
+    earned = combo = bugsCaught = flashRed = 0;
     tokens = [];
     popups = [];
-    paddle.x = logicalW / 2;
-    paddle.targetX = logicalW / 2;
-    paddle.tilt = 0;
-    paddle.squash = 0;
+    paddle.x = paddle.targetX = logicalW / 2;
+    paddle.tilt = paddle.squash = 0;
     const now = performance.now();
-    startedAt = now;
+    startedAt = lastFrameAt = now;
     endAt = now + MAX_TIME_MS;
-    lastFrameAt = now;
     nextSpawnAt = now + 120;
     updateHud(1);
     startBtn.disabled = false;
@@ -473,8 +468,7 @@ export function createCodeRainGame({
   function activate() {
     stop(true);
     timeLeft = ROUND_SECONDS;
-    earned = 0;
-    combo = 0;
+    earned = combo = flashRed = 0;
     updateHud(1);
     drawShowcase();
   }
