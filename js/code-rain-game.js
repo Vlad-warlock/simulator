@@ -112,10 +112,23 @@ export function createCodeRainGame({
   }
 
   function drawBackground() {
-    ctx.fillStyle = '#08101f';
+    ctx.fillStyle = '#070f1d';
     ctx.fillRect(0, 0, logicalW, logicalH);
 
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.07)';
+    const emitterGlow = ctx.createRadialGradient(
+      paddle.x,
+      getPaddleY() - 8,
+      6,
+      paddle.x,
+      getPaddleY() - 8,
+      140
+    );
+    emitterGlow.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
+    emitterGlow.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = emitterGlow;
+    ctx.fillRect(0, 0, logicalW, logicalH);
+
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.08)';
     ctx.lineWidth = 1;
     for (let x = 24; x < logicalW; x += 36) {
       ctx.beginPath();
@@ -138,24 +151,38 @@ export function createCodeRainGame({
 
   function drawToken(tok) {
     const palette = tok.kind === 'gold'
-      ? { bg: 'rgba(245, 158, 11, 0.22)', border: '#f59e0b', text: '#fde68a' }
+      ? { bg: 'rgba(245, 158, 11, 0.24)', border: '#fbbf24', text: '#fef3c7', glow: 'rgba(245, 158, 11, 0.55)' }
       : tok.kind === 'bug'
-        ? { bg: 'rgba(244, 63, 94, 0.22)', border: '#f43f5e', text: '#fecdd3' }
-        : { bg: 'rgba(34, 211, 238, 0.16)', border: '#22d3ee', text: '#cffafe' };
+        ? { bg: 'rgba(244, 63, 94, 0.24)', border: '#fb7185', text: '#ffe4e6', glow: 'rgba(244, 63, 94, 0.55)' }
+        : { bg: 'rgba(14, 165, 233, 0.20)', border: '#38bdf8', text: '#e0f2fe', glow: 'rgba(34, 211, 238, 0.5)' };
 
     ctx.save();
-    roundRectPath(tok.x - tok.w / 2, tok.y - tok.h / 2, tok.w, tok.h, 6);
+
+    // Vertical neon motion trail behind falling block
+    const trailGrad = ctx.createLinearGradient(tok.x, tok.y - 44, tok.x, tok.y);
+    trailGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    trailGrad.addColorStop(1, palette.bg);
+    ctx.fillStyle = trailGrad;
+    ctx.fillRect(tok.x - tok.w * 0.36, tok.y - 44, tok.w * 0.72, 40);
+
+    ctx.translate(tok.x, tok.y);
+    if (tok.tilt) ctx.rotate(tok.tilt);
+
+    ctx.shadowColor = palette.glow;
+    ctx.shadowBlur = 12;
+    roundRectPath(-tok.w / 2, -tok.h / 2, tok.w, tok.h, 6);
     ctx.fillStyle = palette.bg;
     ctx.fill();
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     ctx.strokeStyle = palette.border;
     ctx.stroke();
 
+    ctx.shadowBlur = 0;
     ctx.fillStyle = palette.text;
     ctx.font = '700 11.5px "Cascadia Code", Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(tok.label, tok.x, tok.y + 0.5);
+    ctx.fillText(tok.label, 0, 0.5);
     ctx.restore();
   }
 
@@ -210,9 +237,9 @@ export function createCodeRainGame({
     drawBackground();
 
     const samples = [
-      { x: Math.round(logicalW * 0.21), y: Math.round(logicalH * 0.26), w: 80, h: 26, kind: 'valid', label: '<form>' },
-      { x: Math.round(logicalW * 0.50), y: Math.round(logicalH * 0.40), w: 108, h: 26, kind: 'gold', label: '200 OK · НБУ' },
-      { x: Math.round(logicalW * 0.79), y: Math.round(logicalH * 0.28), w: 90, h: 26, kind: 'bug', label: '404 Error' }
+      { x: Math.round(logicalW * 0.21), y: Math.round(logicalH * 0.28), w: 80, h: 26, kind: 'valid', label: '<form>', tilt: -0.09 },
+      { x: Math.round(logicalW * 0.50), y: Math.round(logicalH * 0.42), w: 108, h: 26, kind: 'gold', label: '200 OK · НБУ', tilt: 0 },
+      { x: Math.round(logicalW * 0.79), y: Math.round(logicalH * 0.30), w: 90, h: 26, kind: 'bug', label: '404 Error', tilt: 0.08 }
     ];
     samples.forEach(drawToken);
     drawPaddle();
@@ -251,7 +278,8 @@ export function createCodeRainGame({
       h: 26,
       vy: kind === 'gold' ? baseSpeed * 1.12 : baseSpeed,
       kind,
-      label
+      label,
+      tilt: kind === 'gold' ? 0 : (Math.random() - 0.5) * 0.16
     });
   }
 

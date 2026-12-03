@@ -207,10 +207,10 @@
 .lawn {
   height: 100%;
   background:
-    linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px) 0 0 / 28px 28px,
-    radial-gradient(circle at 50% 35%, #112a2e 0%, #091522 72%, #070d18 100%);
-  border: 2px solid rgba(34, 211, 238, 0.35);
+    linear-gradient(45deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px) 0 0 / 26px 26px,
+    linear-gradient(-45deg, rgba(34, 211, 238, 0.04) 1px, transparent 1px) 0 0 / 26px 26px,
+    radial-gradient(circle at 50% 45%, #11243a 0%, #0a1424 72%, #060b14 100%);
+  border: 2px solid #2b4263;
   border-radius: var(--radius);
   padding: 12px;
   display: grid;
@@ -218,13 +218,16 @@
   grid-template-rows: repeat(3, 1fr);
   gap: 10px;
   user-select: none;
-  box-shadow: inset 0 0 26px rgba(16, 185, 129, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(148, 163, 184, 0.2),
+    inset 0 0 28px rgba(34, 211, 238, 0.14),
+    0 0 0 1px rgba(34, 211, 238, 0.22);
 }
 
 .hole {
   height: 100%;
-  background: radial-gradient(ellipse at 50% 56%, #04070f 48%, #162238 100%);
-  border: 2px solid #253b59;
+  background: radial-gradient(ellipse at 50% 56%, #030710 44%, #10243d 84%, #1b3656 100%);
+  border: 2px solid rgba(34, 211, 238, 0.52);
   border-radius: 50% / 40%;
   position: relative;
   overflow: hidden;
@@ -234,12 +237,19 @@
   cursor: pointer;
   padding: 0;
   touch-action: manipulation;
-  box-shadow: inset 0 7px 12px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(34, 211, 238, 0.18);
+  box-shadow:
+    inset 0 7px 14px rgba(0, 0, 0, 0.92),
+    inset 0 0 12px rgba(34, 211, 238, 0.24),
+    0 0 10px rgba(34, 211, 238, 0.16);
 }
 
 .hole:hover:not(:disabled) {
-  background: radial-gradient(ellipse at 50% 56%, #050a14 48%, #1e2f4a 100%);
-  border-color: rgba(34, 211, 238, 0.5);
+  background: radial-gradient(ellipse at 50% 56%, #050a14 44%, #16304f 84%, #23456b 100%);
+  border-color: #67e8f9;
+  box-shadow:
+    inset 0 7px 14px rgba(0, 0, 0, 0.9),
+    inset 0 0 16px rgba(34, 211, 238, 0.36),
+    0 0 14px rgba(34, 211, 238, 0.28);
 }
 
 .hole-key {
