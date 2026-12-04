@@ -1,8 +1,9 @@
 import { LEVELS_G7, getLevelG7ById } from './levels-py.js';
 import { evaluatePythonCode } from './evaluator-py.js';
-import { QUIZ_QUESTIONS_PY, BUG_FEATURE_DECK_PY, SYNTAX_PUZZLES_PY, CODE_RAIN_POOL_PY, TUTORIAL_STEPS_G7 } from './arcade-data-py.js';
+import { QUIZ_QUESTIONS_PY, BUG_FEATURE_DECK_PY, SYNTAX_PUZZLES_PY, CODE_RAIN_POOL_PY } from './arcade-data-py.js';
 import { createPythonCertificateModal } from './certificate-py.js';
 import { createTkDesktopView } from './tk-desktop.js';
+import { createG7TourDemo } from './tour-demo.js';
 import { initBot, botSay, botFlyTo, flyCurveTo, botTriggerMeme, syncMobileBotMode, REACTIONS } from '../bot.js';
 import { createSlotMachine, SPIN_COST } from '../slot-machine.js?v=9';
 import { createArcadeModal } from '../arcade-modal.js?v=11';
@@ -262,14 +263,6 @@ const mobileShell = createMobileShell({
   onMobileViewChange: syncMobileBotMode
 });
 
-const tutorial = createTutorial({
-  onReward: adjustCoinsBy,
-  onMobileSwitch: mobileShell.setMobileView,
-  steps: TUTORIAL_STEPS_G7,
-  storageKey: 'kod_avtomat_g7_tutorial_v1',
-  doneMessage: 'Гайд пройдено! Тримай +2 🪙, час зібрати вікно Tkinter 🚀'
-});
-
 initBot({
   botElement: $('flyingBot'),
   dockElement: $('botDock'),
@@ -277,13 +270,6 @@ initBot({
   getCoins: () => state.coins,
   adjustCoins: adjustCoinsBy
 });
-
-const activeOnBoot = getActiveStudent();
-if (activeOnBoot && state.spins === 0 && tutorial.shouldAutoStart()) {
-  setTimeout(() => tutorial.open(), 420);
-} else if (activeOnBoot) {
-  setTimeout(() => botTriggerMeme('welcome'), 350);
-}
 
 const editorPanel = createEditorPanel({
   editorEl,
@@ -324,7 +310,7 @@ function populateLevelSelect() {
   )).join('') + '<option value="soon" disabled>ПР №5: Олімпійський прапор (скоро)</option>';
 }
 
-createSlotMachine({
+const slotMachine = createSlotMachine({
   leverEl: $('lever'),
   leverImgEl: $('leverImg'),
   reelEls: [$('reel0'), $('reel1'), $('reel2')],
@@ -343,28 +329,41 @@ createSlotMachine({
   onInsertSnippet: editorPanel.insertAtCursor
 });
 
+const tourDemo = createG7TourDemo({
+  getState: () => state,
+  editorEl,
+  editorPanel,
+  getSlotMachine: () => slotMachine,
+  tkDesktop,
+  renderDesktopNow,
+  setPreviewMode,
+  runEvaluation
+});
+
+const tutorial = createTutorial({
+  onReward: adjustCoinsBy,
+  onMobileSwitch: mobileShell.setMobileView,
+  onOpen: tourDemo.onOpen,
+  onClose: tourDemo.onClose,
+  steps: tourDemo.steps,
+  storageKey: 'kod_avtomat_g7_tutorial_v1',
+  doneMessage: 'Розбір пройдено! Тримай +2 🪙, час зібрати ПР №4 🚀'
+});
+
+const activeOnBoot = getActiveStudent();
+if (activeOnBoot && state.spins === 0 && tutorial.shouldAutoStart()) {
+  setTimeout(() => tutorial.open(), 420);
+} else if (activeOnBoot) {
+  setTimeout(() => botTriggerMeme('welcome'), 350);
+}
+
 const moleGame = createArcadeModal({
-  modalEl: $('moleModal'),
-  dialogEl: $('arcadeDialog'),
-  tabBtns: document.querySelectorAll('.arcade-tab'),
-  bugfixPane: $('bugfixPane'),
-  puzzlePane: $('puzzlePane'),
-  molePane: $('molePane'),
-  rainPane: $('rainPane'),
-  bugfixLegend: $('bugfixLegend'),
-  puzzleLegend: $('puzzleLegend'),
-  moleLegend: $('moleLegend'),
-  rainLegend: $('rainLegend'),
-  lawnEl: $('lawn'),
-  canvasEl: $('rainCanvas'),
-  timerEl: $('moleTimer'),
-  timerFillEl: $('arcadeTimerFill'),
-  earnedEl: $('moleEarned'),
-  shardMeterEl: $('shardMeter'),
-  shardTextEl: $('shardText'),
-  comboEl: $('moleCombo'),
-  rushBadgeEl: $('arcadeRush'),
-  casualLimitEl: $('casualLimitBanner'),
+  modalEl: $('moleModal'), dialogEl: $('arcadeDialog'), tabBtns: document.querySelectorAll('.arcade-tab'),
+  bugfixPane: $('bugfixPane'), puzzlePane: $('puzzlePane'), molePane: $('molePane'), rainPane: $('rainPane'),
+  bugfixLegend: $('bugfixLegend'), puzzleLegend: $('puzzleLegend'), moleLegend: $('moleLegend'), rainLegend: $('rainLegend'),
+  lawnEl: $('lawn'), canvasEl: $('rainCanvas'), timerEl: $('moleTimer'), timerFillEl: $('arcadeTimerFill'),
+  earnedEl: $('moleEarned'), shardMeterEl: $('shardMeter'), shardTextEl: $('shardText'),
+  comboEl: $('moleCombo'), rushBadgeEl: $('arcadeRush'), casualLimitEl: $('casualLimitBanner'),
   startBtn: $('startMoleBtn'),
   getCoins: () => state.coins,
   getShards: () => state.coinShards,

@@ -80,6 +80,8 @@ function saveState(st, storageKey) {
 export function createTutorial({
   onReward,
   onMobileSwitch,
+  onOpen,
+  onClose,
   steps = STEPS,
   storageKey = STORAGE_KEY,
   doneMessage = 'Гайд пройдено! Тримай +2 🪙 на старт, погнали збирати форму 🚀'
@@ -199,6 +201,10 @@ export function createTutorial({
       `<span class="tour-dot${i === stepIndex ? ' active' : i < stepIndex ? ' done' : ''}"></span>`
     )).join('');
 
+    const actionHtml = step.actionLabel
+      ? `<div class="tour-action-row"><button class="tour-action-btn" type="button">${escapeHtml(step.actionLabel)}</button></div>`
+      : '';
+
     cardEl.innerHTML = `
       <div class="tour-card-top">
         <span class="tour-badge">${escapeHtml(step.badge)}</span>
@@ -206,6 +212,7 @@ export function createTutorial({
       </div>
       <h3 class="tour-title">${escapeHtml(step.title)}</h3>
       <p class="tour-body">${escapeHtml(step.body)}</p>
+      ${actionHtml}
       <div class="tour-foot">
         <div class="tour-dots" aria-label="Крок ${stepIndex + 1} з ${steps.length}">${dots}</div>
         <div class="tour-btns">
@@ -215,6 +222,14 @@ export function createTutorial({
       </div>
     `;
 
+    cardEl.querySelector('.tour-action-btn')?.addEventListener('click', () => {
+      step.onAction?.();
+      const btn = cardEl.querySelector('.tour-action-btn');
+      if (btn) {
+        btn.classList.add('done');
+        btn.textContent = step.actionDoneLabel || '✓ Виконано! Тисни «Далі»';
+      }
+    });
     cardEl.querySelector('.tour-skip-x')?.addEventListener('click', () => close(false));
     cardEl.querySelector('.tour-skip-btn')?.addEventListener('click', () => close(false));
     cardEl.querySelector('.tour-prev-btn')?.addEventListener('click', prev);
@@ -225,6 +240,7 @@ export function createTutorial({
 
   function open(startAt = 0) {
     ensureDom();
+    onOpen?.();
     stepIndex = Math.max(0, Math.min(steps.length - 1, startAt));
     isOpen = true;
     setBotTourMode(true);
@@ -237,6 +253,7 @@ export function createTutorial({
     isOpen = false;
     rootEl?.classList.remove('open');
     setBotTourMode(false);
+    onClose?.(completed);
     state.seen = true;
 
     if (completed && !state.rewarded) {

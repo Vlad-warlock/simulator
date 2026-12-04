@@ -835,6 +835,34 @@
   color: var(--text-muted);
 }
 
+.tour-action-row {
+  margin: 0 0 12px;
+}
+
+.tour-action-btn {
+  width: 100%;
+  height: 32px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  background: rgba(14, 165, 233, 0.16);
+  color: #a5f3fc;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.tour-action-btn:hover {
+  background: rgba(34, 211, 238, 0.24);
+  border-color: var(--accent-cyan);
+}
+
+.tour-action-btn.done {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
 .tour-foot {
   display: flex;
   align-items: center;
