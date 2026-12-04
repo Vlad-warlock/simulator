@@ -16,7 +16,7 @@ import { saveRollingBackup, loadRollingBackup, pushSnapshot } from './code-guard
 import { createProfileModal, getActiveStudent, syncActiveProfileSnapshot } from './profiles.js';
 import { createEditorPanel } from './editor-panel.js';
 import { createMobileShell } from './mobile-shell.js';
-import { initWinterMode } from './winter.js';
+import { initWinterMode } from './winter.js?v=2';
 
 const HINT_COST = 2;
 const STORAGE_KEY = 'kod_avtomat_state_v2';

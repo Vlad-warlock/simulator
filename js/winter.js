@@ -14,39 +14,105 @@ export function isWinterEnabled() {
 
 function createFlake(width, height, randomY) {
   const layer = Math.random();
-  const radius = layer < 0.5 ? 1.1 + Math.random() * 1.1 : layer < 0.85 ? 2.0 + Math.random() * 1.3 : 3.1 + Math.random() * 1.4;
+  const isCrystal = layer >= 0.82;
+  const radius = layer < 0.48
+    ? 1.1 + Math.random() * 1.1
+    : isCrystal
+      ? 3.8 + Math.random() * 2.2
+      : 2.1 + Math.random() * 1.5;
+
   return {
     x: Math.random() * width,
-    y: randomY ? Math.random() * height : -8 - Math.random() * 24,
+    y: randomY ? Math.random() * height : -12 - Math.random() * 28,
     r: radius,
-    vy: 18 + radius * 14 + Math.random() * 14,
-    vx: (Math.random() - 0.5) * 14,
+    vy: (layer < 0.48 ? 20 : isCrystal ? 46 : 32) + Math.random() * 20,
+    vx: (Math.random() - 0.5) * 16,
     phase: Math.random() * Math.PI * 2,
-    sway: 0.5 + Math.random() * 0.9,
-    alpha: layer < 0.5 ? 0.35 + Math.random() * 0.25 : 0.55 + Math.random() * 0.35,
-    isStar: layer >= 0.86
+    sway: 0.7 + Math.random() * 1.1,
+    rot: Math.random() * Math.PI * 2,
+    rotSpeed: (Math.random() - 0.5) * 1.6,
+    alpha: layer < 0.48 ? 0.36 + Math.random() * 0.24 : 0.62 + Math.random() * 0.34,
+    isCrystal,
+    isSoftHalo: !isCrystal && layer >= 0.48
   };
 }
 
-function drawFlakes(ctx, flakes) {
+function createStar(width, height) {
+  return {
+    x: Math.random() * width,
+    y: Math.random() * (height * 0.82),
+    r: 0.9 + Math.random() * 1.4,
+    phase: Math.random() * Math.PI * 2,
+    speed: 1.3 + Math.random() * 2.2
+  };
+}
+
+function drawCrystal(ctx, f) {
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.rotate(f.rot);
+  ctx.strokeStyle = 'rgba(232, 246, 255, 0.92)';
+  ctx.lineWidth = 1.15;
+  ctx.lineCap = 'round';
+  const arm = f.r * 1.45;
+  const branch = arm * 0.38;
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI / 3) * i;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const px = ca * arm;
+    const py = sa * arm;
+    ctx.moveTo(0, 0);
+    ctx.lineTo(px, py);
+
+    const bx = ca * arm * 0.62;
+    const by = sa * arm * 0.62;
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + Math.cos(a + 0.58) * branch, by + Math.sin(a + 0.58) * branch);
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + Math.cos(a - 0.58) * branch, by + Math.sin(a - 0.58) * branch);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawScene(ctx, width, height, stars, flakes, timeSec) {
+  ctx.clearRect(0, 0, width, height);
+
+  // Subtle icy frost mist along bottom edge
+  const mist = ctx.createLinearGradient(0, height - 24, 0, height);
+  mist.addColorStop(0, 'rgba(224, 242, 254, 0)');
+  mist.addColorStop(1, 'rgba(224, 242, 254, 0.14)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, height - 24, width, 24);
+
+  // Twinkling night-sky frost stars
+  for (const s of stars) {
+    const pulse = 0.22 + 0.58 * (0.5 + 0.5 * Math.sin(s.phase + timeSec * s.speed));
+    ctx.globalAlpha = pulse;
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Multi-layer falling snow & rotating crystals
   for (const f of flakes) {
     ctx.globalAlpha = f.alpha;
-    ctx.fillStyle = '#e0f2fe';
-    if (f.isStar) {
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.82)';
-      ctx.lineWidth = 1;
+    if (f.isCrystal) {
+      drawCrystal(ctx, f);
+    } else if (f.isSoftHalo) {
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
       ctx.beginPath();
-      const arm = f.r * 1.35;
-      ctx.moveTo(f.x - arm, f.y);
-      ctx.lineTo(f.x + arm, f.y);
-      ctx.moveTo(f.x, f.y - arm);
-      ctx.lineTo(f.x, f.y + arm);
-      ctx.moveTo(f.x - arm * 0.7, f.y - arm * 0.7);
-      ctx.lineTo(f.x + arm * 0.7, f.y + arm * 0.7);
-      ctx.moveTo(f.x - arm * 0.7, f.y + arm * 0.7);
-      ctx.lineTo(f.x + arm * 0.7, f.y - arm * 0.7);
-      ctx.stroke();
+      ctx.arc(f.x, f.y, f.r * 1.9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f0f9ff';
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
     } else {
+      ctx.fillStyle = '#e0f2fe';
       ctx.beginPath();
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
@@ -72,6 +138,7 @@ function startSnow() {
   let width = window.innerWidth;
   let height = window.innerHeight;
   let flakes = [];
+  let stars = [];
 
   const resize = () => {
     width = window.innerWidth;
@@ -81,30 +148,20 @@ function startSnow() {
     canvas.height = Math.max(1, Math.floor(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const targetCount = width >= 768 ? 64 : 32;
+    const targetFlakes = width >= 768 ? 95 : 48;
     if (flakes.length === 0) {
-      flakes = Array.from({ length: targetCount }, () => createFlake(width, height, true));
-    } else if (flakes.length < targetCount) {
-      while (flakes.length < targetCount) flakes.push(createFlake(width, height, true));
-    } else if (flakes.length > targetCount) {
-      flakes.length = targetCount;
+      flakes = Array.from({ length: targetFlakes }, () => createFlake(width, height, true));
+    } else if (flakes.length < targetFlakes) {
+      while (flakes.length < targetFlakes) flakes.push(createFlake(width, height, true));
+    } else if (flakes.length > targetFlakes) {
+      flakes.length = targetFlakes;
     }
+
+    const targetStars = width >= 768 ? 28 : 16;
+    stars = Array.from({ length: targetStars }, () => createStar(width, height));
   };
 
   resize();
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reducedMotion) {
-    drawFlakes(ctx, flakes);
-    window.addEventListener('resize', resize);
-    snowState = {
-      stop() {
-        window.removeEventListener('resize', resize);
-        canvas.remove();
-      }
-    };
-    return;
-  }
 
   let rafId = 0;
   let lastTime = performance.now();
@@ -117,22 +174,23 @@ function startSnow() {
     }
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
-    const wind = Math.sin(now * 0.00045) * 14;
+    const t = now * 0.001;
+    const wind = Math.sin(t * 0.55) * 26 + Math.sin(t * 1.3) * 10;
 
-    ctx.clearRect(0, 0, width, height);
     for (const f of flakes) {
       f.phase += f.sway * dt;
-      f.x += (f.vx + wind + Math.sin(f.phase) * 12) * dt;
+      f.rot += f.rotSpeed * dt;
+      f.x += (f.vx + wind + Math.sin(f.phase) * 16) * dt;
       f.y += f.vy * dt;
 
-      if (f.y > height + 12) {
-        f.y = -10;
+      if (f.y > height + 16) {
+        f.y = -12;
         f.x = Math.random() * width;
       }
-      if (f.x > width + 12) f.x = -10;
-      else if (f.x < -12) f.x = width + 10;
+      if (f.x > width + 16) f.x = -12;
+      else if (f.x < -16) f.x = width + 12;
     }
-    drawFlakes(ctx, flakes);
+    drawScene(ctx, width, height, stars, flakes, t);
     rafId = requestAnimationFrame(tick);
   };
 
@@ -210,7 +268,10 @@ export function initWinterMode(buttonId = 'winterBtn') {
       apply(next);
       if (next) {
         const rect = btnEl.getBoundingClientRect();
-        spawnSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, '#bae6fd', 18);
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        spawnSparks(cx, cy, '#e0f2fe', 20);
+        setTimeout(() => spawnSparks(cx - 24, cy + 14, '#7dd3fc', 10), 90);
       }
     });
   }

@@ -7,7 +7,7 @@ import { escapeHtml } from '../utils.js';
 import { playCoin, playMiss, playSuccess } from '../sound.js';
 import { spawnConfetti } from '../fx.js';
 import { getActiveStudent, syncActiveProfileSnapshot } from '../profiles.js';
-import { initWinterMode } from '../winter.js';
+import { initWinterMode } from '../winter.js?v=2';
 
 const LESSONS = [...MENTOR_LESSONS_CORE, ...MENTOR_LESSONS_TK];
 const MENTOR_KEY = 'kod_avtomat_g7_mentor_v1';
