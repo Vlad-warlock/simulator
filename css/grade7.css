@@ -11,13 +11,29 @@
   text-decoration: none;
   padding: 2px 7px;
   border-radius: var(--radius);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   background: rgba(15, 23, 42, 0.55);
   transition: border-color 0.15s, color 0.15s;
 }
 .grade-switch-link:hover {
   color: var(--accent-cyan);
   border-color: var(--accent-cyan);
+}
+.grade-mentor-link {
+  color: #a5f3fc;
+  border-color: rgba(34, 211, 238, 0.45);
+  background: rgba(14, 165, 233, 0.16);
+}
+
+@media (min-width: 981px) {
+  .hud { gap: 6px; padding: 0 10px; }
+  .hud-left, .hud-center, .hud-right { gap: 5px; }
+  .brand { font-size: 13.5px; gap: 6px; }
+  .level-select { max-width: 195px; padding: 0 7px; font-size: 12px; }
+  .hud-btn { padding: 0 8px; font-size: 12px; }
+  .hud-pill { padding: 0 8px; font-size: 12px; }
+  .browser-bar { padding: 5px 8px; gap: 6px; }
+  .switch-btn { padding: 3px 8px; font-size: 11.5px; }
 }
 
 /* Virtual Tkinter Desktop inside .preview-stage */

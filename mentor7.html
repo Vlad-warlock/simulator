@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ментор-кімната Байта · 7 клас (Python)</title>
+  <link rel="icon" type="image/png" href="./assets/bot-idle.png">
+  <link rel="stylesheet" href="./css/tokens.css?v=10">
+  <link rel="stylesheet" href="./css/layout.css?v=10">
+  <link rel="stylesheet" href="./css/components.css?v=10">
+  <link rel="stylesheet" href="./css/modals.css?v=10">
+  <link rel="stylesheet" href="./css/grade7.css?v=1">
+  <link rel="stylesheet" href="./css/mentor7.css?v=1">
+</head>
+<body>
+  <div class="mentor-shell">
+    <header class="hud">
+      <div class="hud-left">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">🎓</div>
+          <span>Ментор-кімната Байта · 7 клас</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hud-pill" title="Пройдені теми теорії та практики">
+          <span>Прогрес: <strong id="mentorProgressHud">0 / 9</strong></span>
+        </div>
+        <div class="hud-pill coin-pill" title="Спільний гаманець 7 класу (+2 🪙 за кожну тему)">
+          <img class="coin-img" src="./assets/coin.png" alt="Монета">
+          <span id="mentorCoinsHud">3</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="mentorReportBtn" class="hud-btn btn-amber" type="button">📋 Звіт для вчителя</button>
+        <a class="hud-btn btn-green mentor-hud-link" href="./grade7.html">🚀 До ПР №4</a>
+      </div>
+    </header>
+
+    <main class="mentor-grid">
+      <aside class="mentor-sidebar" aria-label="Маршрут тем">
+        <div class="mentor-side-head">
+          <div class="mentor-side-title">
+            <span>Маршрут по темах</span>
+            <span id="mentorSideCount">0/9</span>
+          </div>
+          <div class="mentor-progress-track">
+            <div class="mentor-progress-fill" id="mentorProgressFill"></div>
+          </div>
+        </div>
+        <div class="mentor-lesson-list" id="lessonList"></div>
+      </aside>
+
+      <section class="mentor-stage-panel">
+        <div class="mentor-main-scroll">
+          <div class="mentor-byte-box">
+            <img class="mentor-avatar" id="mentorAvatar" src="./assets/bot-idle.png" alt="Ментор Байт">
+            <div>
+              <div class="mentor-speech-name">Байт · Персональний ментор</div>
+              <div class="mentor-speech-text" id="mentorSpeech">Обери тему ліворуч — розберемо теорію, запустимо приклад і потренуємось!</div>
+            </div>
+          </div>
+
+          <div class="mentor-lesson-head">
+            <div>
+              <span class="mentor-badge" id="lessonBadge">Тема 1 з 9</span>
+              <h1 id="lessonTitle">Алгоритми та програми</h1>
+            </div>
+            <span class="mentor-badge" id="lessonStatusBadge">⬜ У процесі</span>
+          </div>
+
+          <div class="mentor-stage-tabs" role="tablist" aria-label="Етапи теми">
+            <button class="mentor-stage-btn active" type="button" data-stage="theory">1. Пояснення</button>
+            <button class="mentor-stage-btn" type="button" data-stage="demo">2. Живий приклад</button>
+            <button class="mentor-stage-btn" type="button" data-stage="practice">3. Міні-практика</button>
+          </div>
+
+          <!-- Stage 1: Theory -->
+          <div id="stageTheory">
+            <div class="mentor-cards-grid" id="theoryCardsGrid"></div>
+            <div class="mentor-foot-nav" style="margin-top: 10px;">
+              <span></span>
+              <button class="btn-primary" id="toDemoBtn" type="button">Далі: живий приклад</button>
+            </div>
+          </div>
+
+          <!-- Stage 2: Live Demo -->
+          <div id="stageDemo" class="hidden">
+            <div class="mentor-split">
+              <div class="mentor-box">
+                <div class="mentor-box-head">
+                  <span>Код прикладу</span>
+                  <button class="btn-primary" id="runDemoBtn" type="button">▶ Запустити приклад</button>
+                </div>
+                <pre class="mentor-snippet" id="demoCodePre"></pre>
+                <div class="mentor-inputs-row hidden" id="demoInputsRow">
+                  <label for="demoInputsField">Ввід input() через кому:</label>
+                  <input id="demoInputsField" type="text" value="">
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted);" id="demoNote"></div>
+              </div>
+
+              <div class="mentor-box">
+                <div class="mentor-box-head"><span>Результат виконання</span></div>
+                <div class="mentor-console" id="demoConsole">Натисни «▶ Запустити приклад», щоб побачити результат.</div>
+                <div class="mentor-tk-wrap hidden" id="demoTkWrap">
+                  <div class="tk-toolbar">
+                    <div class="tk-actions">
+                      <button class="tk-btn tk-btn-accent" id="demoTkKeyBtn" type="button">⌨️ KeyPress</button>
+                      <button class="tk-btn tk-btn-accent" id="demoTkClickBtn" type="button">🖱️ Click</button>
+                      <button class="tk-btn" id="demoTkResetBtn" type="button">↺ Скинути</button>
+                    </div>
+                    <span class="tk-geom-hud" id="demoTkHud">Очікування Tk()</span>
+                  </div>
+                  <div class="tk-screen" id="demoTkScreen" tabindex="0">
+                    <div class="tk-empty-state" id="demoTkEmpty">Натисни «▶ Запустити приклад»</div>
+                    <div class="tk-window hidden" id="demoTkWin">
+                      <div class="tk-titlebar"><span class="tk-title-text" id="demoTkTitle">tk</span><span class="tk-win-controls">— □ ✕</span></div>
+                      <div class="tk-win-body"><span class="tk-zero-badge hidden" id="demoTkZero">ширина = 0</span></div>
+                    </div>
+                    <div class="tk-msgbox-backdrop hidden" id="demoTkMsgBox">
+                      <div class="tk-msgbox">
+                        <div class="tk-msgbox-bar"><span id="demoTkMsgTitle">Повідомлення</span><button type="button" class="btn-ghost" id="demoTkMsgX" style="padding:0 4px;height:18px;">✕</button></div>
+                        <div class="tk-msgbox-body"><span class="tk-msgbox-icon">i</span><span id="demoTkMsgText"></span></div>
+                        <div class="tk-msgbox-foot"><button class="tk-msgbox-ok" id="demoTkMsgOk" type="button">OK</button></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="mentor-foot-nav" style="margin-top: 10px;">
+              <button class="btn-ghost" id="backToTheoryBtn" type="button">Назад до пояснення</button>
+              <button class="btn-primary" id="toPracticeBtn" type="button">Далі: міні-практика</button>
+            </div>
+          </div>
+
+          <!-- Stage 3: Mini Practice -->
+          <div id="stagePractice" class="hidden">
+            <div class="mentor-box" style="margin-bottom: 10px;">
+              <div class="mentor-box-head">
+                <span>Частина 1 · Перевірка розуміння</span>
+                <span class="mentor-badge" id="quizDoneBadge">⬜ Обери відповідь</span>
+              </div>
+              <div id="practiceQuizQ" style="font-size: 13px; font-weight: 600;"></div>
+              <div class="mentor-quiz-opts" id="practiceQuizOpts"></div>
+              <div class="mentor-feedback hidden" id="practiceQuizExplain"></div>
+            </div>
+
+            <div class="mentor-split">
+              <div class="mentor-box">
+                <div class="mentor-box-head">
+                  <span>Частина 2 · Міні-задача в коді</span>
+                  <span class="mentor-badge" id="taskDoneBadge">⬜ Потрібно виконати</span>
+                </div>
+                <div id="practicePrompt" style="font-size: 12.5px;"></div>
+                <div class="mentor-ed-stage">
+                  <pre class="mentor-ed-pre" id="practiceHighlight" aria-hidden="true"></pre>
+                  <textarea class="mentor-ed-ta" id="practiceEditor" spellcheck="false" autocomplete="off" aria-label="Редактор міні-практики"></textarea>
+                </div>
+                <div class="mentor-inputs-row hidden" id="practiceInputsRow">
+                  <label for="practiceInputsField">Тестовий ввід input():</label>
+                  <input id="practiceInputsField" type="text" value="">
+                </div>
+                <div class="mentor-actions-row">
+                  <button class="btn-primary" id="runPracticeBtn" type="button">▶ Запустити</button>
+                  <button class="btn-green" id="checkPracticeBtn" type="button">✓ Перевірити (+2 🪙)</button>
+                  <button class="btn-amber" id="hintPracticeBtn" type="button">💡 Підказка</button>
+                  <button class="btn-ghost" id="resetPracticeBtn" type="button">↺ Скинути</button>
+                </div>
+                <div class="mentor-feedback hidden" id="practiceFeedback"></div>
+              </div>
+
+              <div class="mentor-box">
+                <div class="mentor-box-head"><span>Живий результат</span></div>
+                <div class="mentor-console" id="practiceConsole">Запусти або перевір код, щоб побачити результат.</div>
+                <div class="mentor-tk-wrap hidden" id="practiceTkWrap">
+                  <div class="tk-toolbar">
+                    <div class="tk-actions">
+                      <button class="tk-btn tk-btn-accent" id="practiceTkKeyBtn" type="button">⌨️ KeyPress</button>
+                      <button class="tk-btn tk-btn-accent" id="practiceTkClickBtn" type="button">🖱️ Click</button>
+                      <button class="tk-btn" id="practiceTkResetBtn" type="button">↺ Скинути</button>
+                    </div>
+                    <span class="tk-geom-hud" id="practiceTkHud">Очікування Tk()</span>
+                  </div>
+                  <div class="tk-screen" id="practiceTkScreen" tabindex="0">
+                    <div class="tk-empty-state" id="practiceTkEmpty">Запусти або перевір код</div>
+                    <div class="tk-window hidden" id="practiceTkWin">
+                      <div class="tk-titlebar"><span class="tk-title-text" id="practiceTkTitle">tk</span><span class="tk-win-controls">— □ ✕</span></div>
+                      <div class="tk-win-body"><span class="tk-zero-badge hidden" id="practiceTkZero">ширина = 0</span></div>
+                    </div>
+                    <div class="tk-msgbox-backdrop hidden" id="practiceTkMsgBox">
+                      <div class="tk-msgbox">
+                        <div class="tk-msgbox-bar"><span id="practiceTkMsgTitle">Повідомлення</span><button type="button" class="btn-ghost" id="practiceTkMsgX" style="padding:0 4px;height:18px;">✕</button></div>
+                        <div class="tk-msgbox-body"><span class="tk-msgbox-icon">i</span><span id="practiceTkMsgText"></span></div>
+                        <div class="tk-msgbox-foot"><button class="tk-msgbox-ok" id="practiceTkMsgOk" type="button">OK</button></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mentor-foot-nav" style="margin-top: 10px;">
+              <button class="btn-ghost" id="backToDemoBtn" type="button">Назад до прикладу</button>
+              <button class="btn-green" id="nextLessonBtn" type="button">Наступна тема</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Teacher Report Modal -->
+  <div class="modal-backdrop" id="mentorReportModal" role="dialog" aria-modal="true" aria-labelledby="mentorReportTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="mentorReportTitle">📋 Звіт Ментор-кімнати для вчителя</div>
+        <button class="btn-ghost" type="button" id="closeReportModalBtn" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cert-form-row">
+          <div class="field-group">
+            <label for="mentorStudentName">Прізвище та ім’я учня</label>
+            <input id="mentorStudentName" type="text" placeholder="Шевченко Артем">
+          </div>
+          <div class="field-group">
+            <label for="mentorStudentClass">Клас</label>
+            <input id="mentorStudentClass" type="text" placeholder="7-А">
+          </div>
+        </div>
+        <div class="cert-summary">
+          <div class="stat-box">
+            <div class="stat-val" id="mentorReportCount" style="color: #34d399;">0 / 9</div>
+            <div class="stat-lbl">Тем пройдено</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="mentorReportCoins" style="color: #fbbf24;">0 🪙</div>
+            <div class="stat-lbl">Зароблено тут</div>
+          </div>
+        </div>
+        <div class="cert-breakdown" id="mentorReportList"></div>
+        <div class="cert-sig-box" id="mentorReportSigBox"></div>
+        <button id="copyMentorReportBtn" class="btn-green" type="button" style="height: 36px;">Скопіювати звіт для Google Classroom</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/g7/app-mentor7.js?v=1"></script>
+</body>
+</html>
