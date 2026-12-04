@@ -19,6 +19,7 @@ import { saveRollingBackup, loadRollingBackup } from '../code-guard.js';
 import { createProfileModal, getActiveStudent, syncActiveProfileSnapshot } from '../profiles.js';
 import { createEditorPanel } from '../editor-panel.js';
 import { createMobileShell } from '../mobile-shell.js';
+import { initWinterMode } from '../winter.js';
 
 const HINT_COST = 2;
 const STORAGE_KEY = 'kod_avtomat_g7_state_v1';
@@ -480,6 +481,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 // Bootstrap
 updateProfileBtn();
 shopModal.applyEquipped();
+initWinterMode('winterBtn');
 populateLevelSelect();
 editorEl.value = state.code[state.activeTab];
 $('spinCount').textContent = String(state.spins);

@@ -16,6 +16,7 @@ import { saveRollingBackup, loadRollingBackup, pushSnapshot } from './code-guard
 import { createProfileModal, getActiveStudent, syncActiveProfileSnapshot } from './profiles.js';
 import { createEditorPanel } from './editor-panel.js';
 import { createMobileShell } from './mobile-shell.js';
+import { initWinterMode } from './winter.js';
 
 const HINT_COST = 2;
 const STORAGE_KEY = 'kod_avtomat_state_v2';
@@ -460,6 +461,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) flush
 // Bootstrap
 updateProfileBtn();
 shopModal.applyEquipped();
+initWinterMode('winterBtn');
 populateLevelSelect();
 sampleFrame.srcdoc = buildCleanSampleSrcdoc();
 editorEl.value = state.code[state.activeTab];

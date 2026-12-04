@@ -232,6 +232,29 @@
   100% { transform: scale(1); }
 }
 
+@media (max-width: 1480px) and (min-width: 981px) {
+  .hud {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .hud-left,
+  .hud-center,
+  .hud-right {
+    gap: 5px;
+  }
+
+  .level-select {
+    max-width: 185px;
+    font-size: 12px;
+  }
+
+  .hud-btn:not(.sound-btn):not(.winter-btn) {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+}
+
 /* Mobile & Tablet <= 980px */
 @media (max-width: 980px) {
   .hud {
