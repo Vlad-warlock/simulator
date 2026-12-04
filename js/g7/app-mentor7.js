@@ -7,6 +7,7 @@ import { escapeHtml } from '../utils.js';
 import { playCoin, playMiss, playSuccess } from '../sound.js';
 import { spawnConfetti } from '../fx.js';
 import { getActiveStudent, syncActiveProfileSnapshot } from '../profiles.js';
+import { initWinterMode } from '../winter.js';
 
 const LESSONS = [...MENTOR_LESSONS_CORE, ...MENTOR_LESSONS_TK];
 const MENTOR_KEY = 'kod_avtomat_g7_mentor_v1';
@@ -83,7 +84,7 @@ const demoTk = createTkDesktopView({
   screenEl: $('demoTkScreen'), msgBackdropEl: $('demoTkMsgBox'),
   msgTitleEl: $('demoTkMsgTitle'), msgTextEl: $('demoTkMsgText'),
   msgOkBtn: $('demoTkMsgOk'), msgCloseXBtn: $('demoTkMsgX'),
-  previewErrEl: $('demoConsole'),
+  previewErrEl: $('demoTkErr'),
   getPythonCode: () => getLesson().demoCode
 });
 
@@ -94,7 +95,7 @@ const practiceTk = createTkDesktopView({
   screenEl: $('practiceTkScreen'), msgBackdropEl: $('practiceTkMsgBox'),
   msgTitleEl: $('practiceTkMsgTitle'), msgTextEl: $('practiceTkMsgText'),
   msgOkBtn: $('practiceTkMsgOk'), msgCloseXBtn: $('practiceTkMsgX'),
-  previewErrEl: $('practiceConsole'),
+  previewErrEl: $('practiceTkErr'),
   getPythonCode: () => $('practiceEditor').value
 });
 
@@ -239,7 +240,12 @@ function handleQuizPick(lesson, idx, btnEl) {
     }
     $('quizDoneBadge').textContent = '✅ Зараховано';
     playSuccess();
-    setBot('Вірно, тепер виконай міні-задачу нижче.', 'happy');
+    const taskAlreadyDone = mentorState.taskDone.includes(lesson.id);
+    if (!taskAlreadyDone) {
+      setBot('Вірно, тепер виконай міні-задачу нижче.', 'happy');
+    } else if (mentorState.completed.includes(lesson.id)) {
+      setBot('Вірно, тему вже пройдено.', 'cool');
+    }
     tryCompleteLesson(lesson);
   } else {
     btnEl.classList.add('bad');
@@ -353,7 +359,9 @@ $('practiceEditor').addEventListener('keydown', (e) => {
   const end = ed.selectionEnd;
   ed.value = ed.value.slice(0, s) + '    ' + ed.value.slice(end);
   ed.selectionStart = ed.selectionEnd = s + 4;
+  mentorState.drafts[getLesson().id] = ed.value;
   syncPracticeEditor();
+  saveMentorState();
 });
 
 $('runPracticeBtn').addEventListener('click', () => {
@@ -381,6 +389,7 @@ $('checkPracticeBtn').addEventListener('click', () => {
   if (checkRes.ok) {
     if (!mentorState.taskDone.includes(lesson.id)) {
       mentorState.taskDone.push(lesson.id);
+      saveMentorState();
     }
     $('taskDoneBadge').textContent = '✅ Виконано';
     playSuccess();
@@ -442,4 +451,5 @@ $('copyMentorReportBtn').addEventListener('click', async () => {
   }
 });
 
+initWinterMode('winterBtn');
 selectLesson(mentorState.activeId);

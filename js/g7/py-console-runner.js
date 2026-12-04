@@ -265,6 +265,9 @@ function execBlock(nodes, env, ctx) {
       i++;
       continue;
     }
+    if (node.kind === 'block' && /^(elif|else)\b/.test(node.header)) {
+      return { error: { line: node.line, type: 'SyntaxError', message: 'Оператор elif/else не може йти без попереднього if.' } };
+    }
     if (node.kind === 'block' && /^if\b/.test(node.header)) {
       const chain = [node];
       let j = i + 1;

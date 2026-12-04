@@ -96,6 +96,9 @@ export const MENTOR_LESSONS_TK = [
       check: (code) => {
         const rt = runTkinterProgram(code);
         if (!rt.ok) return { ok: false, feedback: `Залишилась помилка в рядку ${rt.error.line}: ${rt.error.message}` };
+        if (!/def\s+on_key\s*\([^)]*\)\s*:/.test(code)) {
+          return { ok: false, feedback: 'Не видаляй функцію def on_key(event):, просто виправ у ній двокрапку.' };
+        }
         const st = rt.initialState;
         if (normalizeTkColor(st.bg) !== 'blue' || st.width !== 200 || st.height !== 120) {
           return { ok: false, feedback: "Перевір, що фон 'blue', а розмір '200x120+80+60'." };

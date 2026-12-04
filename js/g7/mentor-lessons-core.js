@@ -139,9 +139,9 @@ export const MENTOR_LESSONS_CORE = [
         if (!r1.ok) return { ok: false, feedback: `Помилка в рядку ${r1.error.line}: ${r1.error.message}` };
         const r2 = runConsolePython(code, ['5']);
         if (!r2.ok) return { ok: false, feedback: `Помилка на тесті 5: ${r2.error.message}` };
-        const out1 = r1.output[r1.output.length - 1]?.trim();
-        const out2 = r2.output[r2.output.length - 1]?.trim();
-        if (out1 === '14' && out2 === '10') {
+        const out1 = r1.output[r1.output.length - 1]?.trim() || '';
+        const out2 = r2.output[r2.output.length - 1]?.trim() || '';
+        if (/(^|\D)14(\D|$)/.test(out1) && /(^|\D)10(\D|$)/.test(out2)) {
           return { ok: true, feedback: 'Правильно: для 7 вивело 14, для 5 вивело 10.' };
         }
         return { ok: false, feedback: `Для вводу 7 очікується 14, а для 5 очікується 10 (зараз: ${out1 || 'порожньо'}).` };
@@ -189,8 +189,10 @@ export const MENTOR_LESSONS_CORE = [
         if (!cold.ok) return { ok: false, feedback: `Помилка в рядку ${cold.error.line}: ${cold.error.message}` };
         const warm = runConsolePython(code, ['10']);
         if (!warm.ok) return { ok: false, feedback: `Помилка: ${warm.error.message}` };
-        const coldOk = cold.output.some((l) => /мороз/i.test(l));
-        const warmOk = warm.output.some((l) => /тепло/i.test(l));
+        const coldText = cold.output.join('\n');
+        const warmText = warm.output.join('\n');
+        const coldOk = /мороз/i.test(coldText) && !/тепло/i.test(coldText);
+        const warmOk = /тепло/i.test(warmText) && !/мороз/i.test(warmText);
         if (coldOk && warmOk) {
           return { ok: true, feedback: 'Обидві гілки працюють: при -5 виводить «Мороз», при 10 «Тепло».' };
         }
@@ -237,8 +239,11 @@ export const MENTOR_LESSONS_CORE = [
         const res = runConsolePython(code);
         if (!res.ok) return { ok: false, feedback: `Помилка в рядку ${res.error.line}: ${res.error.message}` };
         if (!res.funcs.double) return { ok: false, feedback: 'Не знайдено функцію def double(x):' };
-        if (res.output.some((l) => l.trim() === '14')) {
-          return { ok: true, feedback: 'Є, double(7) повернула 14.' };
+        const res2 = runConsolePython(`${code}\nprint(double(5))`);
+        const out1 = res.output.some((l) => l.trim() === '14');
+        const out2 = res2.ok && res2.output[res2.output.length - 1]?.trim() === '10';
+        if (out1 && out2) {
+          return { ok: true, feedback: 'Є, double(7) повернула 14, а double(5) повернула 10.' };
         }
         return { ok: false, feedback: 'Функція double(x) повинна повертати x * 2, тоді виведе 14.' };
       }

@@ -8,9 +8,11 @@
   <link rel="stylesheet" href="./css/tokens.css?v=10">
   <link rel="stylesheet" href="./css/layout.css?v=10">
   <link rel="stylesheet" href="./css/components.css?v=10">
+  <link rel="stylesheet" href="./css/preview.css?v=10">
   <link rel="stylesheet" href="./css/modals.css?v=10">
   <link rel="stylesheet" href="./css/grade7.css?v=1">
   <link rel="stylesheet" href="./css/mentor7.css?v=1">
+  <link rel="stylesheet" href="./css/winter.css?v=1">
 </head>
 <body>
   <div class="mentor-shell">
@@ -35,6 +37,7 @@
       <div class="hud-right">
         <button id="mentorReportBtn" class="hud-btn btn-amber" type="button">📋 Звіт для вчителя</button>
         <a class="hud-btn btn-green mentor-hud-link" href="./grade7.html">🚀 До ПР №4</a>
+        <button id="winterBtn" class="hud-btn winter-btn" type="button" title="Увімкнути зимовий режим" aria-label="Перемкнути зимовий режим" aria-pressed="false">❄️</button>
       </div>
     </header>
 
@@ -127,6 +130,7 @@
                       </div>
                     </div>
                   </div>
+                  <div class="preview-error" id="demoTkErr"></div>
                 </div>
               </div>
             </div>
@@ -198,6 +202,7 @@
                       </div>
                     </div>
                   </div>
+                  <div class="preview-error" id="practiceTkErr"></div>
                 </div>
               </div>
             </div>
