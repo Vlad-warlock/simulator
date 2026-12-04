@@ -20,7 +20,7 @@ export const LEVELS_G7 = [
           isBuggy: false,
           helpsCriteria: [0],
           code: `from tkinter import *\nfrom tkinter import messagebox\n\nroot = Tk()`,
-          joke: 'Чудовий старт! І модуль вікон, і messagebox підключено.'
+          joke: 'Модулі вікон і messagebox підключено, можна йти далі.'
         },
         {
           id: 'g7-b1-import-bug',
@@ -29,7 +29,7 @@ export const LEVELS_G7 = [
           isBuggy: true,
           helpsCriteria: [0],
           code: `from tkinter import\nimport mesagebox\n\nroot = Tk()`,
-          joke: 'Модулі підключено, але чи точно все дописано без описок? 👀'
+          joke: 'Модулі підключено, але перевір, чи все дописано без описок.'
         },
         {
           id: 'g7-b1-junk',
@@ -37,7 +37,7 @@ export const LEVELS_G7 = [
           tag: 'Секретний чит',
           isJunk: true,
           code: `while True:\n    print("ВІРУС 99%: безкоштовні 12 балів")`,
-          joke: 'Нескінченний цикл зависне програму! Замовник і вчитель таке точно не схвалять 🔥'
+          joke: 'Нескінченний цикл повісить програму, цей блок зайвий.'
         }
       ],
       [
@@ -48,7 +48,7 @@ export const LEVELS_G7 = [
           isBuggy: true,
           helpsCriteria: [1],
           code: `root.title('Практична робота')\nroot['bg'] = gray\nroot.geometry('200*100+150+100')`,
-          joke: 'Властивості на місці, але запусти й подивись, чи не свариться Python на цей запис 🤔'
+          joke: 'Властивості вставлено. Запусти код і подивись, чи не свариться Python на цей запис.'
         },
         {
           id: 'g7-b2-props-ok',
@@ -57,7 +57,7 @@ export const LEVELS_G7 = [
           isBuggy: false,
           helpsCriteria: [1],
           code: `root.title('Практична робота')\nroot['bg'] = 'gray'\nroot.geometry('200x100+150+100')`,
-          joke: 'Сіре вікно 200×100 з відступами +150+100 готове! 🎨'
+          joke: 'Сіре вікно 200×100 з відступами +150+100 готове.'
         },
         {
           id: 'g7-b2-junk',
@@ -65,7 +65,7 @@ export const LEVELS_G7 = [
           tag: 'Закрити все',
           isJunk: true,
           code: `root.destroy() # Закрити вікно одразу`,
-          joke: 'Якщо знищити вікно до запуску, то користувач нічого не побачить! 🫥'
+          joke: 'Якщо закрити вікно до запуску, на екрані нічого не з’явиться.'
         }
       ],
       [
@@ -76,7 +76,7 @@ export const LEVELS_G7 = [
           isBuggy: false,
           helpsCriteria: [2, 3],
           code: `def key_press(event):\n    root['bg'] = 'blue'\n    root.geometry('0x100+150+400')\n\nroot.bind('<KeyPress>', key_press)`,
-          joke: 'Клавіша натиснута — вікно синє, ширина 0 (200-200), відступ згори 400 (100+300)! ⌨️'
+          joke: 'На натискання клавіші вікно стане синім, ширина 0 (200-200), відступ згори 400 (100+300).'
         },
         {
           id: 'g7-b3-key-bug',
@@ -85,7 +85,7 @@ export const LEVELS_G7 = [
           isBuggy: true,
           helpsCriteria: [2, 3],
           code: `def key_press(event)\n    root['bg'] = 'green'\n    root.geometry('0x100+150+300')\n\nroot.bind('<KeyPres>', key_press)`,
-          joke: 'Обробник додано, але звір його уважно з умовою задачі та синтаксисом!'
+          joke: 'Обробник додано, але звір його з умовою задачі та синтаксисом.'
         },
         {
           id: 'g7-b3-junk',
@@ -93,7 +93,7 @@ export const LEVELS_G7 = [
           tag: 'Зайвий текст',
           isJunk: true,
           code: `print("Скачай 12 балів без смс!")`,
-          joke: 'Реклама в консолі? Паліть цей блок у смітник! 🗑️'
+          joke: 'Реклама в консолі тут не потрібна, викинь цей блок у смітник.'
         }
       ],
       [
@@ -104,7 +104,7 @@ export const LEVELS_G7 = [
           isBuggy: true,
           helpsCriteria: [4, 5],
           code: `def click_win(event):\n    root['bg'] = 'red'\n    root.geometry('500x100+100+300')\n    messagebox.showinfo('Повідомлення', 'Ми вивчаємо Python')`,
-          joke: 'Подію Click додано, але перевір числа в geometry та текст повідомлення!'
+          joke: 'Подію Click додано, але перевір числа в geometry та текст повідомлення.'
         },
         {
           id: 'g7-b4-click-ok',
@@ -113,7 +113,7 @@ export const LEVELS_G7 = [
           isBuggy: false,
           helpsCriteria: [4, 5],
           code: `def click_win(event):\n    root['bg'] = 'red'\n    root.geometry('500x100+100+200')\n    messagebox.showinfo('Повідомлення', 'Ми вивчаємо програмування!')`,
-          joke: 'Червоне вікно 500×100+100+200 та повідомлення «Ми вивчаємо програмування!» готові!'
+          joke: 'Червоне вікно 500×100+100+200 та повідомлення «Ми вивчаємо програмування!» готові.'
         },
         {
           id: 'g7-b4-bind-bug',
@@ -122,7 +122,7 @@ export const LEVELS_G7 = [
           isBuggy: true,
           helpsCriteria: [4],
           code: `root.bind('<Click>', click_win)`,
-          joke: 'Хмм, чи справді ліва кнопка миші в Tkinter так називається? 🤨'
+          joke: 'Перевір, чи справді ліва кнопка миші в Tkinter так позначається.'
         }
       ],
       [
@@ -133,7 +133,7 @@ export const LEVELS_G7 = [
           isBuggy: false,
           helpsCriteria: [4],
           code: `root.bind('<Button-1>', click_win)`,
-          joke: 'Саме так! <Button-1> ловить клік лівою кнопкою миші по вікну 🖱️'
+          joke: 'Подія <Button-1> ловить клік лівою кнопкою миші по вікну.'
         },
         {
           id: 'g7-b5-mainloop',
@@ -142,7 +142,7 @@ export const LEVELS_G7 = [
           isBuggy: false,
           helpsCriteria: [0],
           code: `root.mainloop()`,
-          joke: 'Без root.mainloop() вікно не буде чекати на події користувача! Став у самому кінці.'
+          joke: 'Команда root.mainloop() тримає вікно відкритим і чекає на події. Став її в самому кінці.'
         },
         {
           id: 'g7-b5-junk',
@@ -150,7 +150,7 @@ export const LEVELS_G7 = [
           tag: 'Небезпечний виклик',
           isJunk: true,
           code: `eval("print('ВІРУС 99%')")`,
-          joke: 'Функція eval() на чужому вводі — це діра в безпеці! Викинь її негайно.'
+          joke: 'Зайвий виклик eval(), викинь його з коду.'
         }
       ]
     ]

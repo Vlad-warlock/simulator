@@ -114,7 +114,7 @@ export function createPythonCertificateModal({
     const sig = getSignatureForData(data);
     sigBoxEl.innerHTML = `
       <div class="cert-sig-line">Код перевірки: <strong class="cert-sig-code">#${escapeHtml(sig)}</strong></div>
-      <div class="cert-sig-note">Прикріпи у Google Classroom текст звіту та файл <code>практична_4.py</code> — його можна одразу запустити в Python IDLE!</div>
+      <div class="cert-sig-note">Прикріпи у Google Classroom текст звіту та файл <code>практична_4.py</code>, його можна одразу запускати в Python IDLE.</div>
     `;
   }
 

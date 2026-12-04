@@ -218,7 +218,7 @@ function tryCompleteLesson(lesson) {
     playCoin();
     playSuccess();
     spawnConfetti();
-    setBot(`Тему ${lesson.num} зараховано! Тримай +2 🪙 у гаманець!`, 'cool');
+    setBot(`Тему ${lesson.num} зараховано, на гаманець додано +2 🪙.`, 'cool');
   } else {
     saveMentorState();
   }
@@ -239,12 +239,12 @@ function handleQuizPick(lesson, idx, btnEl) {
     }
     $('quizDoneBadge').textContent = '✅ Зараховано';
     playSuccess();
-    setBot('Правильно! Залишилась міні-задача нижче 👇', 'happy');
+    setBot('Вірно, тепер виконай міні-задачу нижче.', 'happy');
     tryCompleteLesson(lesson);
   } else {
     btnEl.classList.add('bad');
     explainEl.className = 'mentor-feedback bad';
-    explainEl.textContent = '✗ Не зовсім так. Подумай ще раз або зазирни в «1. Пояснення»!';
+    explainEl.textContent = '✗ Не зовсім так. Спробуй інший варіант або переглянь «1. Пояснення».';
     playMiss();
     setBot('Майже! Спробуй інший варіант.', 'sus');
   }
