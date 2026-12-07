@@ -1,0 +1,437 @@
+.g8-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.g8-mode-tabs {
+  display: inline-flex;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2px;
+  gap: 3px;
+}
+
+.g8-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.g8-mode-btn.active {
+  background: rgba(34, 211, 238, 0.18);
+  color: #67e8f9;
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45);
+}
+
+.g8-energy-pill {
+  gap: 7px;
+  color: #67e8f9;
+}
+
+.g8-energy-track {
+  width: 56px;
+  height: 8px;
+  background: #0f172a;
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  overflow: hidden;
+  display: inline-block;
+}
+
+.g8-energy-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #06b6d4, #22d3ee);
+  transition: width 0.2s ease;
+}
+
+.g8-energy-fill[data-low='1'] {
+  background: linear-gradient(90deg, #e11d48, #fb7185);
+}
+
+.g8-workspace {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.g8-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.g8-view.hidden {
+  display: none;
+}
+
+/* Conveyor Belt */
+.g8-conveyor-panel {
+  flex-shrink: 0;
+  overflow: hidden;
+  border-color: rgba(34, 211, 238, 0.32);
+}
+
+.g8-conv-head {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.g8-conv-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.g8-conv-note {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.g8-conv-note[data-tone='ok'] { color: #34d399; }
+.g8-conv-note[data-tone='warn'] { color: #fbbf24; }
+
+.g8-conv-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.g8-mini-btn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.g8-mini-btn:hover {
+  border-color: var(--accent-cyan);
+}
+
+.g8-mini-btn.is-active {
+  background: rgba(34, 211, 238, 0.2);
+  border-color: var(--accent-cyan);
+  color: #67e8f9;
+}
+
+.conveyor-stage {
+  position: relative;
+  height: 76px;
+  background:
+    repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.08) 0 2px, transparent 2px 34px),
+    linear-gradient(180deg, #091122 0%, #0d172c 50%, #091122 100%);
+  border-top: 2px solid rgba(34, 211, 238, 0.35);
+  border-bottom: 2px solid rgba(244, 63, 94, 0.35);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.conveyor-track {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
+}
+
+.conv-capsule {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: rgba(15, 23, 42, 0.94);
+  border: 1.5px solid #22d3ee;
+  color: #e0f2fe;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: grab;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.22);
+  user-select: none;
+}
+
+.conv-capsule.kind-func {
+  border-color: #10b981;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.22);
+}
+
+.conv-capsule.kind-logic {
+  border-color: #a855f7;
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.24);
+}
+
+.conv-capsule:hover {
+  filter: brightness(1.15);
+}
+
+.conv-grip {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.shredder-gate {
+  width: 66px;
+  height: 100%;
+  flex-shrink: 0;
+  background: repeating-linear-gradient(-45deg, #2b0f1b 0 8px, #4c1125 8px 16px);
+  border-left: 2px solid #f43f5e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #fda4af;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: -8px 0 22px rgba(244, 63, 94, 0.28);
+}
+
+.shredder-gate.is-hit {
+  filter: brightness(1.45);
+}
+
+.shredder-warn {
+  font-size: 16px;
+}
+
+/* Split Editor + Preview */
+.g8-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.12fr 0.88fr;
+  gap: 10px;
+}
+
+.g8-editor-panel,
+.g8-preview-panel,
+.g8-preview-slot {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+.g8-ed-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tag-py-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius);
+  background: rgba(59, 130, 246, 0.2);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  color: #60a5fa;
+  flex-shrink: 0;
+}
+
+.g8-level-desc {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.g8-ed-actions,
+.g8-preview-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.g8-editor-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  position: relative;
+  background: #0a101d;
+  overflow: hidden;
+}
+
+.g8-editor-body.is-drop-target {
+  box-shadow: inset 0 0 0 2px var(--accent-cyan);
+  background: rgba(34, 211, 238, 0.06);
+}
+
+.g8-code-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.g8-code-wrap .code-highlight,
+.g8-code-wrap .code-textarea {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+}
+
+.g8-code-wrap .code-textarea {
+  background: transparent;
+  color: transparent;
+  caret-color: #67e8f9;
+  border: none;
+  resize: none;
+  z-index: 2;
+}
+
+/* Tkinter App Preview */
+.g8-geom-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #a5f3fc;
+  padding: 2px 7px;
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+}
+
+.tk8-stage {
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  background:
+    radial-gradient(circle at 50% 35%, rgba(34, 211, 238, 0.09), transparent 68%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+    #0a1120;
+  background-size: 100% 100%, 24px 24px, 24px 24px, 100% 100%;
+}
+
+.tk8-window {
+  width: 100%;
+  background: #e2e8f0;
+  color: #0f172a;
+  border: 2px solid #94a3b8;
+  border-radius: 5px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.tk8-titlebar {
+  height: 28px;
+  padding: 0 10px;
+  background: linear-gradient(180deg, #f8fafc, #cbd5e1);
+  border-bottom: 1px solid #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.tk8-win-btns {
+  display: inline-flex;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.tk8-win-body {
+  padding: 14px 16px 18px;
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tk8-empty {
+  margin: auto;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.tk8-w-label {
+  font-size: 13px;
+  color: #0f172a;
+  text-align: center;
+}
+
+.tk8-w-entry {
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px solid #64748b;
+  border-radius: 2px;
+  padding: 4px 7px;
+  font-size: 13px;
+  color-scheme: light;
+}
+
+.tk8-w-button {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1.5px solid #64748b;
+  border-radius: 3px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.25);
+}
+
+.tk8-w-button:hover {
+  filter: brightness(0.96);
+}
+
+.tk8-console {
+  padding: 7px 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  border-top: 1px solid var(--border);
+  background: #0b1324;
+}
+
+.tk8-console-ok { color: #34d399; }
+.tk8-console-warn { color: #fbbf24; }
+.tk8-console-err { color: #fb7185; }
+.tk8-console-info { color: #93a4be; }

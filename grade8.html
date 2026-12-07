@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Код-Автомат · 8 клас · Конвеєр і Крафт-верстак</title>
+  <link rel="icon" type="image/png" href="./assets/bot-idle.png">
+  <link rel="stylesheet" href="./css/tokens.css?v=10">
+  <link rel="stylesheet" href="./css/layout.css?v=10">
+  <link rel="stylesheet" href="./css/components.css?v=10">
+  <link rel="stylesheet" href="./css/modals.css?v=10">
+  <link rel="stylesheet" href="./css/winter.css?v=2">
+  <link rel="stylesheet" href="./css/grade8.css?v=1">
+  <link rel="stylesheet" href="./css/grade8-craft.css?v=1">
+</head>
+<body>
+  <div class="app-shell g8-shell">
+    <header class="hud">
+      <div class="hud-left">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">⚡</div>
+          <span>Код-Автомат · 8 кл.</span>
+          <a class="grade-switch-link" href="./grade7.html" title="Перейти до версії для 7 класу">7 кл.</a>
+          <a class="grade-switch-link" href="./index.html" title="Перейти до версії для 10 класу">10 кл.</a>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <select class="level-select" id="levelSelect" aria-label="Вибір вправи"></select>
+
+        <div class="g8-mode-tabs" role="tablist" aria-label="Режим тренажера">
+          <button class="g8-mode-btn active" type="button" role="tab" aria-selected="true" data-mode="conveyor">⚡ Конвеєр коду</button>
+          <button class="g8-mode-btn" type="button" role="tab" aria-selected="false" data-mode="craft">🛠️ Крафт-верстак</button>
+        </div>
+
+        <div class="hud-pill g8-energy-pill" title="Енергія цеху">
+          <span>⚡</span>
+          <span class="g8-energy-track"><span class="g8-energy-fill" id="energyFill"></span></span>
+        </div>
+
+        <div class="hud-pill coin-pill" title="Очки збирання блоків">
+          <span>★</span>
+          <span id="craftScoreHud">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-pill score-pill" title="Оцінка за 12-бальною шкалою">
+          <span id="scoreText">0 / 12</span>
+        </div>
+        <button id="checkBtn" class="hud-btn btn-primary" type="button">Перевірити</button>
+        <button id="submitBtn" class="hud-btn btn-green" type="button">Здати роботу</button>
+        <button id="guideBtn" class="hud-btn" type="button" title="Коротка інструкція">❓ Гайд</button>
+        <button id="winterBtn" class="hud-btn winter-btn" type="button" title="Увімкнути зимовий режим" aria-label="Перемкнути зимовий режим" aria-pressed="false">❄️</button>
+        <button id="soundBtn" class="hud-btn sound-btn" type="button" title="Увімкнути або вимкнути звук" aria-label="Перемкнути звук">🔊</button>
+      </div>
+    </header>
+
+    <main class="g8-workspace">
+      <!-- Mode 1: Conveyor Belt + Editor + Preview -->
+      <section class="g8-view" id="conveyorView">
+        <div class="panel g8-conveyor-panel">
+          <div class="panel-header g8-conv-head">
+            <div class="g8-conv-title">
+              <span>Конвеєр коду</span>
+              <span class="g8-conv-note" id="convNote">Клікай по потрібних блоках або перетягуй у редактор, а пастки пропускай у шредер.</span>
+            </div>
+            <div class="g8-conv-controls">
+              <button class="g8-mini-btn" id="convPauseBtn" type="button">⏸ Пауза</button>
+              <button class="g8-mini-btn" id="convSlowBtn" type="button">🐢 0.5x</button>
+              <button class="g8-mini-btn" id="convWaveBtn" type="button">🔄 Хвиля</button>
+            </div>
+          </div>
+
+          <div class="conveyor-stage">
+            <div class="conveyor-track" id="convTrack"></div>
+            <div class="shredder-gate" id="shredderGate" title="Шредер знищує пастки та зайві блоки">
+              <span class="shredder-warn">⚠</span>
+              <span class="shredder-lbl">Шредер</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="g8-split">
+          <div class="panel g8-editor-panel" id="editorPanel">
+            <div class="panel-header">
+              <div class="g8-ed-title">
+                <span class="tag-py-pill">Python</span>
+                <span id="levelDesc" class="g8-level-desc"></span>
+              </div>
+              <div class="g8-ed-actions">
+                <button class="g8-mini-btn" id="sampleBtn" type="button">Зразок</button>
+                <button class="g8-mini-btn" id="resetBtn" type="button">Скинути</button>
+              </div>
+            </div>
+            <div class="g8-editor-body" id="editorDropZone">
+              <div class="line-numbers" id="lineNums" aria-hidden="true">1</div>
+              <div class="g8-code-wrap">
+                <pre class="code-highlight" id="codeHighlight" aria-hidden="true"></pre>
+                <textarea id="codeInput" class="code-textarea" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Редактор коду Python"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="g8-preview-slot" id="previewSlotConveyor">
+            <div class="panel g8-preview-panel" id="tkPreviewHost">
+              <div class="panel-header">
+                <span>Вікно Tkinter App</span>
+                <div class="g8-preview-meta">
+                  <span class="g8-geom-badge" id="tkStatusHud">400×300 · Віджетів: 0</span>
+                  <button class="g8-mini-btn" id="runBtn" type="button">▶ Оновити</button>
+                </div>
+              </div>
+              <div class="tk8-stage" id="tkStage"></div>
+              <div class="tk8-console tk8-console-info" id="tkConsole">Готово до запуску.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mode 2: Craft Workbench -->
+      <section class="g8-view hidden" id="craftView">
+        <div class="craft-grid">
+          <div class="panel craft-panel">
+            <div class="panel-header">
+              <span>Інвентар інгредієнтів</span>
+              <span class="panel-meta">Клікни блок для крафту</span>
+            </div>
+            <div class="craft-inv-grid" id="craftInventory"></div>
+          </div>
+
+          <div class="panel craft-panel">
+            <div class="panel-header">
+              <span>Верстак крафту</span>
+              <button class="g8-mini-btn" id="craftClearBtn" type="button">Очистити слоти</button>
+            </div>
+            <div class="craft-bench-body">
+              <div class="craft-tabs" id="recipeTabs"></div>
+              <div class="craft-hint" id="recipeHint">Обери рецепт і збери рядок у 3 слоти.</div>
+
+              <div class="craft-slots" id="craftSlots"></div>
+
+              <div class="craft-output-box">
+                <span class="craft-out-label">Зібраний рядок</span>
+                <div class="craft-output" id="craftOutput">___ ___ ___</div>
+              </div>
+
+              <button id="craftBtn" class="g8-craft-btn" type="button" disabled>Скрафтити</button>
+
+              <div class="craft-peek-box">
+                <div class="craft-peek-head">Поточний код Python</div>
+                <pre class="craft-code-peek" id="craftCodePeek"></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="g8-preview-slot" id="previewSlotCraft"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Check Modal -->
+  <div class="modal-backdrop" id="checkModal" role="dialog" aria-modal="true" aria-labelledby="checkTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="checkTitle">Результат перевірки (8 клас)</div>
+        <button class="btn-ghost" type="button" data-close-modal="checkModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="check-hero">
+          <div>
+            <div style="font-weight: 600;">Оцінка за вправою</div>
+            <div style="font-size: 12px; color: var(--text-muted);" id="checkLevelName">Вправа 4.4</div>
+          </div>
+          <div class="check-big-score" id="checkModalScore">0 / 12</div>
+        </div>
+        <div class="check-list-modal" id="checkModalList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Submit Modal -->
+  <div class="modal-backdrop" id="submitModal" role="dialog" aria-modal="true" aria-labelledby="submitTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="submitTitle">Здача роботи · 8 клас</div>
+        <button class="btn-ghost" type="button" data-close-modal="submitModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="cert-form-row">
+          <div class="field-group">
+            <label for="studentName">Прізвище та ім’я учня</label>
+            <input id="studentName" type="text" placeholder="Коваленко Максим">
+          </div>
+          <div class="field-group">
+            <label for="studentClass">Клас</label>
+            <input id="studentClass" type="text" value="8 клас" placeholder="8-А">
+          </div>
+        </div>
+        <div class="cert-summary">
+          <div class="stat-box">
+            <div class="stat-val" id="subScore" style="color: #34d399;">0 / 12</div>
+            <div class="stat-lbl">Оцінка</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="subPoints" style="color: #fbbf24;">0</div>
+            <div class="stat-lbl">Очки</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="subCrit">0 / 4</div>
+            <div class="stat-lbl">Критеріїв</div>
+          </div>
+        </div>
+        <div class="cert-sig-box" id="subSigBox"></div>
+        <div class="cert-actions">
+          <button id="downloadPyBtn" class="btn-primary" type="button">Завантажити .py</button>
+          <button id="copyReportBtn" class="btn-green" type="button">Скопіювати звіт</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Guide Modal -->
+  <div class="modal-backdrop" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="guideTitle">Як працювати в тренажері 8 класу</div>
+        <button class="btn-ghost" type="button" data-close-modal="guideModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="g8-guide-block">
+          <strong>1. Конвеєр коду</strong>
+          <p>Стрічка рухає рядки коду до шредера. Клікай по потрібних блоках (або перетягуй у редактор), а блоки-пастки пропускай у шредер.</p>
+        </div>
+        <div class="g8-guide-block">
+          <strong>2. Крафт-верстак</strong>
+          <p>Обери рецепт угорі, набери 3 потрібні частини з інвентарю та натисни «Скрафтити» — рядок одразу додасться у програму.</p>
+        </div>
+        <div class="g8-guide-block">
+          <strong>3. Перевірка у вікні Tkinter</strong>
+          <p>У правому вікні можна вводити числа прямо в поля <code>Entry</code> і тиснути кнопку, щоб побачити обчислення наживо.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/g8/app-g8.js?v=1"></script>
+</body>
+</html>

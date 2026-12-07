@@ -64,7 +64,7 @@ function highlightPython(code) {
     )
     .replace(/\b(from|import|def|return|if|elif|else|for|while|in|True|False|None|and|or|not|as|pass)\b/g,
       '<span class="hl-kw">$1</span>')
-    .replace(/\b(Tk|messagebox|tkinter|print|input|int|str|float|len)\b/g,
+    .replace(/\b(Tk|Entry|Label|Button|END|messagebox|tkinter|print|input|int|str|float|round|len)\b/g,
       '<span class="hl-tag">$1</span>')
     .replace(/\b([a-zA-Z_][\w]*)(?=\s*\()/g,
       '<span class="hl-fn">$1</span>')
