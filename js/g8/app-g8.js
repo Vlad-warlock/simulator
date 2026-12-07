@@ -3,40 +3,55 @@ import { evaluateGrade8Level } from './evaluator-g8.js';
 import { createTkWidgetsPreview } from './tk-preview-g8.js';
 import { createConveyor } from './conveyor.js';
 import { createCraftBench } from './craft-bench.js';
+import { createGrade8ReportModal } from './report-g8.js';
 import { highlightCode } from '../highlighter.js';
 import { escapeHtml } from '../utils.js';
 import { isMuted, setMuted, toggleMute, playCoin, playTick } from '../sound.js';
 import { spawnConfetti } from '../fx.js';
 import { initWinterMode } from '../winter.js';
+import { pushSnapshot } from '../code-guard.js';
+import { createProfileModal, getActiveStudent, syncActiveProfileSnapshot } from '../profiles.js';
 
 const STORAGE_KEY = 'kod_avtomat_g8_v1';
+const G8_PREFIX = 'g8_';
+const $ = (id) => document.getElementById(id);
 
-const levelSelect = document.getElementById('levelSelect');
+const levelSelect = $('levelSelect');
 const modeButtons = document.querySelectorAll('.g8-mode-btn');
-const conveyorView = document.getElementById('conveyorView');
-const craftView = document.getElementById('craftView');
-const previewHost = document.getElementById('tkPreviewHost');
-const previewSlotConveyor = document.getElementById('previewSlotConveyor');
-const previewSlotCraft = document.getElementById('previewSlotCraft');
+const conveyorView = $('conveyorView');
+const craftView = $('craftView');
+const previewHost = $('tkPreviewHost');
+const previewSlotConveyor = $('previewSlotConveyor');
+const previewSlotCraft = $('previewSlotCraft');
 
-const codeInput = document.getElementById('codeInput');
-const codeHighlight = document.getElementById('codeHighlight');
-const lineNums = document.getElementById('lineNums');
-const editorDropZone = document.getElementById('editorDropZone');
-const craftCodePeek = document.getElementById('craftCodePeek');
-const levelDesc = document.getElementById('levelDesc');
-const scoreText = document.getElementById('scoreText');
-const craftScoreHud = document.getElementById('craftScoreHud');
+const codeInput = $('codeInput');
+const codeHighlight = $('codeHighlight');
+const lineNums = $('lineNums');
+const editorDropZone = $('editorDropZone');
+const dropZoneFunc = $('dropZoneFunc');
+const dropZoneMain = $('dropZoneMain');
+const undoBtn = $('undoBtn');
+const craftCodePeek = $('craftCodePeek');
+const levelDesc = $('levelDesc');
+const scoreText = $('scoreText');
+const craftScoreHud = $('craftScoreHud');
+const byteImg = $('byteImg');
+const byteText = $('byteText');
 
-const state = loadState();
+let state = loadState();
 let currentLevel = GRADE8_LEVELS.find((l) => l.id === state.levelId) || GRADE8_LEVELS[0];
 let activeMode = state.mode || 'conveyor';
-let totalPoints = state.points || 0;
+let undoStacks = {};
+let isDraggingBlock = false;
+let selectedConvBlock = null;
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return { levelId: parsed.levelId || GRADE8_LEVELS[0].id, mode: parsed.mode || 'conveyor', points: parsed.points || 0, codes: parsed.codes || {} };
+    }
   } catch {
     // Ignore storage errors
   }
@@ -47,15 +62,42 @@ function saveState() {
   try {
     state.levelId = currentLevel.id;
     state.mode = activeMode;
-    state.points = totalPoints;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Ignore quota errors
   }
 }
 
-function getCurrentCode() {
-  return codeInput.value;
+function setByte(mood, text) {
+  const safeMood = ['idle', 'happy', 'shock', 'sus', 'cool'].includes(mood) ? mood : 'idle';
+  if (byteImg) byteImg.src = `./assets/bot-${safeMood}.png`;
+  if (byteText) byteText.textContent = text;
+}
+
+function updateUndoBtn() {
+  const stack = undoStacks[currentLevel.id] || [];
+  if (undoBtn) undoBtn.disabled = stack.length === 0;
+}
+
+function pushUndo(prevCode) {
+  const id = currentLevel.id;
+  if (!undoStacks[id]) undoStacks[id] = [];
+  const stack = undoStacks[id];
+  if (stack[stack.length - 1] !== prevCode) {
+    stack.push(prevCode);
+    if (stack.length > 25) stack.shift();
+  }
+  updateUndoBtn();
+}
+
+function performUndo() {
+  const stack = undoStacks[currentLevel.id] || [];
+  if (stack.length === 0) return;
+  const prev = stack.pop();
+  updateUndoBtn();
+  setCode(prev, false);
+  playTick();
+  setByte('idle', 'Повернув попередній крок у редакторі.');
 }
 
 function insertSnippetIntoCode(source, snippet, insertTarget = 'end') {
@@ -81,48 +123,67 @@ function insertSnippetIntoCode(source, snippet, insertTarget = 'end') {
       return lines.join('\n').replace(/\n{3,}/g, '\n\n');
     }
   }
-
   return `${source.replace(/\s+$/, '')}\n${filtered.join('\n')}`;
 }
 
+function updateDropZoneHighlight() {
+  const active = isDraggingBlock || Boolean(selectedConvBlock);
+  dropZoneFunc.classList.toggle('is-active-target', active);
+  dropZoneMain.classList.toggle('is-active-target', active);
+}
+
 const preview = createTkWidgetsPreview({
-  stageEl: document.getElementById('tkStage'),
-  consoleEl: document.getElementById('tkConsole'),
-  statusEl: document.getElementById('tkStatusHud'),
-  getCode: getCurrentCode
+  stageEl: $('tkStage'),
+  consoleEl: $('tkConsole'),
+  statusEl: $('tkStatusHud'),
+  getCode: () => codeInput.value,
+  onButtonRun: (res) => {
+    if (!res.ok && res.error) setByte('shock', res.error.message);
+    else setByte('happy', 'Кнопка спрацювала! Перевір результат у вікні.');
+  }
 });
 
 const conveyor = createConveyor({
-  trackEl: document.getElementById('convTrack'),
-  shredderEl: document.getElementById('shredderGate'),
-  energyFillEl: document.getElementById('energyFill'),
+  trackEl: $('convTrack'),
+  shredderEl: $('shredderGate'),
+  energyFillEl: $('energyFill'),
   scoreEl: craftScoreHud,
-  noteEl: document.getElementById('convNote'),
-  pauseBtn: document.getElementById('convPauseBtn'),
-  slowBtn: document.getElementById('convSlowBtn'),
-  waveBtn: document.getElementById('convWaveBtn'),
-  onInsertBlock: (block) => {
-    setCode(insertSnippetIntoCode(codeInput.value, block.code, block.insertTarget));
-    totalPoints += block.isTrap ? 0 : 25;
-    if (craftScoreHud) craftScoreHud.textContent = String(totalPoints);
+  noteEl: $('convNote'),
+  pauseBtn: $('convPauseBtn'),
+  slowBtn: $('convSlowBtn'),
+  waveBtn: $('convWaveBtn'),
+  onSelectBlock: (block) => {
+    selectedConvBlock = block;
+    updateDropZoneHighlight();
+    if (block) setByte('idle', 'Блок вибрано — клікни потрібну зону вставки над редактором.');
+  },
+  onDragStateChange: (dragging, block) => {
+    isDraggingBlock = dragging;
+    if (dragging && block) selectedConvBlock = block;
+    else if (!dragging) selectedConvBlock = null;
+    updateDropZoneHighlight();
+  },
+  onScoreChange: (newScore) => {
+    state.points = newScore;
     saveState();
-  }
+  },
+  onByteReact: setByte
 });
 
 const craftBench = createCraftBench({
-  inventoryEl: document.getElementById('craftInventory'),
-  slotsEl: document.getElementById('craftSlots'),
-  outputEl: document.getElementById('craftOutput'),
-  craftBtn: document.getElementById('craftBtn'),
-  recipeTabsEl: document.getElementById('recipeTabs'),
-  recipeHintEl: document.getElementById('recipeHint'),
-  clearBtn: document.getElementById('craftClearBtn'),
+  inventoryEl: $('craftInventory'),
+  slotsEl: $('craftSlots'),
+  outputEl: $('craftOutput'),
+  feedbackEl: $('craftFeedback'),
+  craftBtn: $('craftBtn'),
+  recipeTabsEl: $('recipeTabs'),
+  recipeHintEl: $('recipeHint'),
+  clearBtn: $('craftClearBtn'),
   onCraftCode: (recipe) => {
     setCode(insertSnippetIntoCode(codeInput.value, recipe.resultCode, recipe.insertTarget));
-    totalPoints += 35;
-    if (craftScoreHud) craftScoreHud.textContent = String(totalPoints);
-    saveState();
-  }
+    conveyor.addScore(35);
+  },
+  onByteReact: setByte
 });
 
 function renderEditorHighlight() {
@@ -139,13 +200,25 @@ function updateScoreBadge() {
   return res;
 }
 
-function setCode(nextCode) {
+function setCode(nextCode, recordUndo = true) {
+  if (recordUndo && nextCode !== codeInput.value) pushUndo(codeInput.value);
   codeInput.value = nextCode;
   state.codes[currentLevel.id] = nextCode;
   renderEditorHighlight();
   preview.render();
-  updateScoreBadge();
+  const res = updateScoreBadge();
   saveState();
+  syncActiveProfileSnapshot(`${res.score}/12 (${currentLevel.id})`);
+}
+
+function applyBlockDrop(blockId, target, coords = null) {
+  const block = conveyor.consumeBlock(blockId, coords);
+  if (!block) return;
+  const finalTarget = target || block.insertTarget || 'end';
+  setCode(insertSnippetIntoCode(codeInput.value, block.code, finalTarget));
+  selectedConvBlock = null;
+  isDraggingBlock = false;
+  updateDropZoneHighlight();
 }
 
 function switchMode(mode) {
@@ -157,12 +230,7 @@ function switchMode(mode) {
   });
   conveyorView.classList.toggle('hidden', activeMode !== 'conveyor');
   craftView.classList.toggle('hidden', activeMode !== 'craft');
-
-  if (activeMode === 'craft') {
-    previewSlotCraft.appendChild(previewHost);
-  } else {
-    previewSlotConveyor.appendChild(previewHost);
-  }
+  (activeMode === 'craft' ? previewSlotCraft : previewSlotConveyor).appendChild(previewHost);
   saveState();
 }
 
@@ -170,25 +238,66 @@ function loadLevel(levelId) {
   currentLevel = GRADE8_LEVELS.find((l) => l.id === levelId) || GRADE8_LEVELS[0];
   levelSelect.value = currentLevel.id;
   levelDesc.textContent = currentLevel.description;
+  dropZoneFunc.classList.toggle('hidden', !currentLevel.hasClickFn);
   const saved = state.codes[currentLevel.id];
   codeInput.value = typeof saved === 'string' && saved.trim() ? saved : currentLevel.starterCode;
   renderEditorHighlight();
   preview.render();
   updateScoreBadge();
-  conveyor.setLevel(currentLevel);
+  updateUndoBtn();
+  conveyor.setLevel(currentLevel, state.points);
   craftBench.setLevel(currentLevel);
+  setByte('idle', `Завантажено «${currentLevel.title}». Збери код без помилок!`);
   saveState();
 }
 
-function openModal(id) {
-  document.getElementById(id)?.classList.add('open');
+function updateProfileBtn() {
+  const st = getActiveStudent();
+  $('profileBtn').textContent = st ? `👤 ${st.name.split(' ')[0]} · ${st.cls}` : '👤 Увійти';
 }
 
-function closeModal(id) {
-  document.getElementById(id)?.classList.remove('open');
-}
+const profileModal = createProfileModal({
+  onBeforeSwitch: () => {
+    state.codes[currentLevel.id] = codeInput.value;
+    saveState();
+  },
+  onRestoreSnapshot: (snap) => {
+    if (!snap?.code?.py) return;
+    setCode(snap.code.py);
+    setByte('idle', 'Відновив код зі знімка!');
+  },
+  onProfileChanged: () => {
+    state = loadState();
+    updateProfileBtn();
+    loadLevel(state.levelId);
+    switchMode(state.mode);
+  },
+  snapshotPrefix: G8_PREFIX,
+  defaultClass: '8 клас'
+});
 
-// Populate level selector
+const reportModal = createGrade8ReportModal({
+  modalEl: $('submitModal'),
+  nameInput: $('studentName'),
+  classInput: $('studentClass'),
+  summaryListEl: $('subLevelsList'),
+  totalScoreEl: $('subScore'),
+  avgScoreEl: $('subAvg'),
+  pointsEl: $('subPoints'),
+  sigBoxEl: $('subSigBox'),
+  downloadBtn: $('downloadPyBtn'),
+  copyBtn: $('copyReportBtn'),
+  verifyInputEl: $('verifyPyInput'),
+  verifyResultEl: $('verifyPyResult'),
+  getReportContext: () => ({
+    levels: GRADE8_LEVELS,
+    codesByLevel: state.codes,
+    currentLevel,
+    points: state.points,
+    activeStudent: getActiveStudent()
+  })
+});
+
 GRADE8_LEVELS.forEach((lvl) => {
   const opt = document.createElement('option');
   opt.value = lvl.id;
@@ -197,19 +306,32 @@ GRADE8_LEVELS.forEach((lvl) => {
 });
 
 levelSelect.addEventListener('change', () => {
+  pushSnapshot('Перед зміною вправи', { py: codeInput.value }, currentLevel.id, G8_PREFIX);
   playTick();
   loadLevel(levelSelect.value);
 });
 
 modeButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    playTick();
-    switchMode(btn.dataset.mode);
-  });
+  btn.addEventListener('click', () => { playTick(); switchMode(btn.dataset.mode); });
 });
 
-codeInput.addEventListener('input', () => {
-  setCode(codeInput.value);
+codeInput.addEventListener('input', () => setCode(codeInput.value));
+
+codeInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const start = codeInput.selectionStart;
+    const end = codeInput.selectionEnd;
+    const val = codeInput.value;
+    const next = `${val.slice(0, start)}    ${val.slice(end)}`;
+    setCode(next);
+    codeInput.selectionStart = codeInput.selectionEnd = start + 4;
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    if ((undoStacks[currentLevel.id] || []).length > 0) {
+      e.preventDefault();
+      performUndo();
+    }
+  }
 });
 
 codeInput.addEventListener('scroll', () => {
@@ -218,44 +340,50 @@ codeInput.addEventListener('scroll', () => {
   lineNums.scrollTop = codeInput.scrollTop;
 });
 
-editorDropZone.addEventListener('dragover', (e) => {
-  e.preventDefault();
-  editorDropZone.classList.add('is-drop-target');
+[dropZoneFunc, dropZoneMain].forEach((zone) => {
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('is-drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('is-drag-over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('is-drag-over');
+    const blockId = e.dataTransfer?.getData('text/plain');
+    if (blockId) applyBlockDrop(blockId, zone.dataset.dropTarget, { x: e.clientX, y: e.clientY });
+  });
+  zone.addEventListener('click', (e) => {
+    const id = conveyor.getSelectedBlockId();
+    if (!id) {
+      setByte('sus', 'Спочатку клікни або перетягни блок зі стрічки конвеєра!');
+      return;
+    }
+    applyBlockDrop(id, zone.dataset.dropTarget, { x: e.clientX, y: e.clientY });
+  });
 });
 
-editorDropZone.addEventListener('dragleave', () => {
-  editorDropZone.classList.remove('is-drop-target');
-});
-
+editorDropZone.addEventListener('dragover', (e) => { e.preventDefault(); editorDropZone.classList.add('is-drop-target'); });
+editorDropZone.addEventListener('dragleave', () => editorDropZone.classList.remove('is-drop-target'));
 editorDropZone.addEventListener('drop', (e) => {
   e.preventDefault();
   editorDropZone.classList.remove('is-drop-target');
   const blockId = e.dataTransfer?.getData('text/plain');
-  if (blockId) conveyor.pickById(blockId);
+  if (blockId) applyBlockDrop(blockId, null, { x: e.clientX, y: e.clientY });
 });
 
-document.getElementById('runBtn').addEventListener('click', () => {
-  playTick();
-  preview.render();
-});
-
-document.getElementById('resetBtn').addEventListener('click', () => {
+undoBtn.addEventListener('click', performUndo);
+$('runBtn').addEventListener('click', () => { playTick(); preview.render(); });
+$('resetBtn').addEventListener('click', () => {
+  pushSnapshot('Перед скиданням', { py: codeInput.value }, currentLevel.id, G8_PREFIX);
   playTick();
   setCode(currentLevel.starterCode);
-  conveyor.setLevel(currentLevel);
+  conveyor.setLevel(currentLevel, state.points);
   craftBench.setLevel(currentLevel);
+  setByte('idle', 'Скинув код до початкового шаблону.');
 });
 
-document.getElementById('sampleBtn').addEventListener('click', () => {
-  playTick();
-  setCode(currentLevel.solutionCode);
-});
-
-document.getElementById('checkBtn').addEventListener('click', () => {
+$('checkBtn').addEventListener('click', () => {
   const res = updateScoreBadge();
-  document.getElementById('checkLevelName').textContent = currentLevel.title;
-  document.getElementById('checkModalScore').textContent = `${res.score} / ${res.maxScore}`;
-  document.getElementById('checkModalList').innerHTML = res.criteria.map((c) => `
+  $('checkLevelName').textContent = currentLevel.title;
+  $('checkModalScore').textContent = `${res.score} / ${res.maxScore}`;
+  $('checkModalList').innerHTML = res.criteria.map((c) => `
     <div class="check-item ${c.ok ? 'pass' : 'fail'}">
       <span>${c.ok ? '✅' : '⬜'} ${escapeHtml(c.label)}</span>
       <strong>${c.ok ? `+${c.points}` : `0/${c.points}`}</strong>
@@ -264,75 +392,26 @@ document.getElementById('checkBtn').addEventListener('click', () => {
   if (res.score === res.maxScore) {
     playCoin();
     spawnConfetti();
+    setByte('cool', `Краса! Вправа «${currentLevel.title}» на 12/12!`);
   } else {
     playTick();
+    setByte('sus', `Зараз ${res.score}/12. Глянь підказку в чеклисті перевірки.`);
   }
-  openModal('checkModal');
+  $('checkModal').classList.add('open');
 });
 
-function buildSignature(student, cls, res) {
-  const raw = `${student}|${cls}|${currentLevel.id}|${res.score}|${codeInput.value}`;
-  let h = 0x811c9dc5;
-  for (let i = 0; i < raw.length; i++) {
-    h ^= raw.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return `KA8-${h.toString(36).toUpperCase().padStart(6, '0')}`;
-}
-
-document.getElementById('submitBtn').addEventListener('click', () => {
-  const res = updateScoreBadge();
-  const passed = res.criteria.filter((c) => c.ok).length;
-  const student = document.getElementById('studentName').value.trim() || 'Учень';
-  const cls = document.getElementById('studentClass').value.trim() || '8 клас';
-  document.getElementById('subScore').textContent = `${res.score} / ${res.maxScore}`;
-  document.getElementById('subPoints').textContent = String(totalPoints);
-  document.getElementById('subCrit').textContent = `${passed} / ${res.criteria.length}`;
-  document.getElementById('subSigBox').textContent = `Підпис: ${buildSignature(student, cls, res)}`;
-  openModal('submitModal');
-});
-
-document.getElementById('downloadPyBtn').addEventListener('click', () => {
-  const res = updateScoreBadge();
-  const student = document.getElementById('studentName').value.trim() || 'Учень';
-  const cls = document.getElementById('studentClass').value.trim() || '8 клас';
-  const sig = buildSignature(student, cls, res);
-  const content = `# ${student} | ${cls} | ${currentLevel.title} | ${res.score}/${res.maxScore} | ${sig}\n${codeInput.value.trimEnd()}\n`;
-  const blob = new Blob([content], { type: 'text/x-python;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `${currentLevel.id}.py`;
-  a.click();
-  URL.revokeObjectURL(a.href);
-});
-
-document.getElementById('copyReportBtn').addEventListener('click', async () => {
-  const res = updateScoreBadge();
-  const student = document.getElementById('studentName').value.trim() || 'Учень';
-  const cls = document.getElementById('studentClass').value.trim() || '8 клас';
-  const sig = buildSignature(student, cls, res);
-  const text = `${student} (${cls}) — ${currentLevel.title}: ${res.score}/${res.maxScore} | Очки: ${totalPoints} | ${sig}`;
-  try {
-    await navigator.clipboard.writeText(text);
-    playCoin();
-  } catch {
-    // Ignore clipboard restrictions
-  }
-});
-
-document.getElementById('guideBtn').addEventListener('click', () => openModal('guideModal'));
+$('submitBtn').addEventListener('click', () => reportModal.open());
+$('profileBtn').addEventListener('click', () => profileModal.open());
+$('guideBtn').addEventListener('click', () => $('guideModal').classList.add('open'));
 
 document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-  btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+  btn.addEventListener('click', () => $(btn.dataset.closeModal)?.classList.remove('open'));
+});
+document.querySelectorAll('.modal-backdrop').forEach((bd) => {
+  bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); });
 });
 
-document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
-  backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) backdrop.classList.remove('open');
-  });
-});
-
-const soundBtn = document.getElementById('soundBtn');
+const soundBtn = $('soundBtn');
 setMuted(localStorage.getItem('kod_avtomat_muted') === '1');
 soundBtn.textContent = isMuted() ? '🔇' : '🔊';
 soundBtn.addEventListener('click', () => {
@@ -342,6 +421,7 @@ soundBtn.addEventListener('click', () => {
 });
 
 initWinterMode('winterBtn');
-if (craftScoreHud) craftScoreHud.textContent = String(totalPoints);
+updateProfileBtn();
+if (craftScoreHud) craftScoreHud.textContent = String(state.points || 0);
 switchMode(activeMode);
 loadLevel(currentLevel.id);

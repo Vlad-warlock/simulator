@@ -6,14 +6,17 @@ export function createCraftBench({
   inventoryEl,
   slotsEl,
   outputEl,
+  feedbackEl,
   craftBtn,
   recipeTabsEl,
   recipeHintEl,
   clearBtn,
-  onCraftCode
+  onCraftCode,
+  onByteReact
 }) {
   let inventory = [];
   let recipes = [];
+  let trapHints = {};
   let activeRecipeIdx = 0;
   let slots = [null, null, null];
   let craftedIds = new Set();
@@ -30,6 +33,23 @@ export function createCraftBench({
     const recipe = recipes[activeRecipeIdx];
     if (!recipe) return false;
     return recipe.slots.every((expectedId, idx) => slots[idx] === expectedId);
+  }
+
+  function diagnoseMismatch() {
+    const recipe = recipes[activeRecipeIdx];
+    if (!recipe) return '';
+    if (slots.some((s) => s === null)) return 'Заповни всі 3 слоти верстака з інвентарю.';
+    if (isMatch()) return 'Комбінація вірна! Натискай «Скрафтити».';
+
+    for (const id of slots) {
+      if (trapHints[id]) return trapHints[id];
+    }
+    const expectedSet = new Set(recipe.slots);
+    const hasForeign = slots.some((id) => !expectedSet.has(id));
+    if (hasForeign) {
+      return 'Один із блоків не підходить до цього кроку. Перечитай підказку рецепту вгорі.';
+    }
+    return 'Усі блоки правильні, але переплутано порядок! Постав їх у слотах 1 → 2 → 3 зліва направо.';
   }
 
   function renderRecipeTabs() {
@@ -86,11 +106,12 @@ export function createCraftBench({
       const item = itemId ? getItemById(itemId) : null;
       const cls = item ? `craft-slot filled cat-${escapeHtml(item.category)}` : 'craft-slot';
       const label = item ? escapeHtml(item.label) : 'Порожньо';
+      const connector = idx < 2 ? '<span class="slot-link" aria-hidden="true"></span>' : '';
       return `
-        <button type="button" class="${cls}" data-slot-idx="${idx}" title="${item ? 'Натисни, щоб прибрати' : 'Вибери блок з інвентарю'}">
+        <button type="button" class="${cls}" data-slot-idx="${idx}" title="${item ? 'Натисни, щоб повернути в інвентар' : 'Обери блок з інвентарю'}">
           <span class="slot-num">${idx + 1}</span>
           <span class="slot-text">${label}</span>
-        </button>
+        </button>${connector}
       `;
     }).join('');
 
@@ -106,14 +127,19 @@ export function createCraftBench({
     });
 
     const matched = isMatch();
+    const allFilled = slots.every((s) => s !== null);
     const recipe = recipes[activeRecipeIdx];
     const assembled = slots.map((id) => getItemById(id)?.label || '___').join(' ');
+
     outputEl.classList.toggle('is-ready', matched);
     outputEl.textContent = matched && recipe ? recipe.resultCode.split('\n')[0] : assembled;
 
-    if (craftBtn) {
-      craftBtn.disabled = !matched;
+    if (feedbackEl) {
+      feedbackEl.textContent = diagnoseMismatch();
+      feedbackEl.dataset.state = matched ? 'ok' : allFilled ? 'err' : 'idle';
     }
+
+    if (craftBtn) craftBtn.disabled = !matched;
   }
 
   function renderAll() {
@@ -137,8 +163,8 @@ export function createCraftBench({
     spawnSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, '#10b981', 18);
 
     if (onCraftCode) onCraftCode(recipe);
+    if (onByteReact) onByteReact('happy', `Скрафчено: ${recipe.title}!`);
 
-    // Advance to next uncrafted recipe if available
     const nextIdx = recipes.findIndex((r, i) => i > activeRecipeIdx && !craftedIds.has(r.id));
     const fallbackIdx = recipes.findIndex((r) => !craftedIds.has(r.id));
     if (nextIdx !== -1) activeRecipeIdx = nextIdx;
@@ -151,6 +177,7 @@ export function createCraftBench({
   function setLevel(level) {
     inventory = level?.inventory || [];
     recipes = level?.craftRecipes || [];
+    trapHints = level?.trapHints || {};
     activeRecipeIdx = 0;
     slots = [null, null, null];
     craftedIds = new Set();

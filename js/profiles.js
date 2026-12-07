@@ -17,7 +17,9 @@ const SCOPED_KEYS = [
   'kod_avtomat_g7_tutorial_v1',
   'kod_avtomat_g7_snapshots_v1',
   'kod_avtomat_g7_backup_last_v1',
-  'kod_avtomat_g7_mentor_v1'
+  'kod_avtomat_g7_mentor_v1',
+  'kod_avtomat_g8_v1',
+  'g8_kod_avtomat_snapshots_v1'
 ];
 
 function mixHash(str) {

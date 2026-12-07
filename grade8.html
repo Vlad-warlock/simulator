@@ -9,9 +9,10 @@
   <link rel="stylesheet" href="./css/layout.css?v=10">
   <link rel="stylesheet" href="./css/components.css?v=10">
   <link rel="stylesheet" href="./css/modals.css?v=10">
+  <link rel="stylesheet" href="./css/profiles.css?v=10">
   <link rel="stylesheet" href="./css/winter.css?v=2">
-  <link rel="stylesheet" href="./css/grade8.css?v=1">
-  <link rel="stylesheet" href="./css/grade8-craft.css?v=1">
+  <link rel="stylesheet" href="./css/grade8.css?v=2">
+  <link rel="stylesheet" href="./css/grade8-craft.css?v=2">
 </head>
 <body>
   <div class="app-shell g8-shell">
@@ -45,11 +46,12 @@
       </div>
 
       <div class="hud-right">
-        <div class="hud-pill score-pill" title="Оцінка за 12-бальною шкалою">
+        <div class="hud-pill score-pill" title="Оцінка за поточну вправу">
           <span id="scoreText">0 / 12</span>
         </div>
         <button id="checkBtn" class="hud-btn btn-primary" type="button">Перевірити</button>
         <button id="submitBtn" class="hud-btn btn-green" type="button">Здати роботу</button>
+        <button id="profileBtn" class="hud-btn profile-hud-btn" type="button" title="Профіль учня та автознімки">👤 Увійти</button>
         <button id="guideBtn" class="hud-btn" type="button" title="Коротка інструкція">❓ Гайд</button>
         <button id="winterBtn" class="hud-btn winter-btn" type="button" title="Увімкнути зимовий режим" aria-label="Перемкнути зимовий режим" aria-pressed="false">❄️</button>
         <button id="soundBtn" class="hud-btn sound-btn" type="button" title="Увімкнути або вимкнути звук" aria-label="Перемкнути звук">🔊</button>
@@ -57,13 +59,18 @@
     </header>
 
     <main class="g8-workspace">
+      <div class="byte-bar" id="byteBar" aria-live="polite">
+        <img class="byte-avatar" id="byteImg" src="./assets/bot-idle.png" alt="Асистент Байт">
+        <span class="byte-text" id="byteText">Привіт! Перетягуй потрібні блоки з конвеєра у зони редактора, а пастки пропускай у шредер.</span>
+      </div>
+
       <!-- Mode 1: Conveyor Belt + Editor + Preview -->
       <section class="g8-view" id="conveyorView">
         <div class="panel g8-conveyor-panel">
           <div class="panel-header g8-conv-head">
             <div class="g8-conv-title">
               <span>Конвеєр коду</span>
-              <span class="g8-conv-note" id="convNote">Клікай по потрібних блоках або перетягуй у редактор, а пастки пропускай у шредер.</span>
+              <span class="g8-conv-note" id="convNote">Перетягни блок у зону редактора або клікни блок і вибери куди вставити.</span>
             </div>
             <div class="g8-conv-controls">
               <button class="g8-mini-btn" id="convPauseBtn" type="button">⏸ Пауза</button>
@@ -89,10 +96,20 @@
                 <span id="levelDesc" class="g8-level-desc"></span>
               </div>
               <div class="g8-ed-actions">
-                <button class="g8-mini-btn" id="sampleBtn" type="button">Зразок</button>
+                <button class="g8-mini-btn" id="undoBtn" type="button" disabled title="Повернути попередню версію коду">↩ Назад</button>
                 <button class="g8-mini-btn" id="resetBtn" type="button">Скинути</button>
               </div>
             </div>
+
+            <div class="g8-drop-zones" id="dropZonesBar">
+              <button class="g8-drop-zone hidden" id="dropZoneFunc" type="button" data-drop-target="func">
+                📥 Перетягни або встав у тіло <code>def click():</code>
+              </button>
+              <button class="g8-drop-zone" id="dropZoneMain" type="button" data-drop-target="end">
+                📥 Перетягни або встав у основний код (униз)
+              </button>
+            </div>
+
             <div class="g8-editor-body" id="editorDropZone">
               <div class="line-numbers" id="lineNums" aria-hidden="true">1</div>
               <div class="g8-code-wrap">
@@ -139,6 +156,7 @@
               <div class="craft-hint" id="recipeHint">Обери рецепт і збери рядок у 3 слоти.</div>
 
               <div class="craft-slots" id="craftSlots"></div>
+              <div class="craft-feedback" id="craftFeedback" data-state="idle">Заповни всі 3 слоти верстака.</div>
 
               <div class="craft-output-box">
                 <span class="craft-out-label">Зібраний рядок</span>
@@ -184,7 +202,7 @@
   <div class="modal-backdrop" id="submitModal" role="dialog" aria-modal="true" aria-labelledby="submitTitle">
     <div class="modal">
       <div class="modal-header">
-        <div class="modal-title" id="submitTitle">Здача роботи · 8 клас</div>
+        <div class="modal-title" id="submitTitle">Здача роботи · 8 клас (Урок 37)</div>
         <button class="btn-ghost" type="button" data-close-modal="submitModal" aria-label="Закрити">✕</button>
       </div>
       <div class="modal-body">
@@ -200,22 +218,86 @@
         </div>
         <div class="cert-summary">
           <div class="stat-box">
-            <div class="stat-val" id="subScore" style="color: #34d399;">0 / 12</div>
-            <div class="stat-lbl">Оцінка</div>
+            <div class="stat-val" id="subScore" style="color: #34d399;">0 / 36</div>
+            <div class="stat-lbl">Сумарно</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" id="subAvg" style="color: #38bdf8;">0 / 12</div>
+            <div class="stat-lbl">Середня</div>
           </div>
           <div class="stat-box">
             <div class="stat-val" id="subPoints" style="color: #fbbf24;">0</div>
             <div class="stat-lbl">Очки</div>
           </div>
-          <div class="stat-box">
-            <div class="stat-val" id="subCrit">0 / 4</div>
-            <div class="stat-lbl">Критеріїв</div>
-          </div>
         </div>
+        <div class="check-list-modal" id="subLevelsList"></div>
         <div class="cert-sig-box" id="subSigBox"></div>
         <div class="cert-actions">
           <button id="downloadPyBtn" class="btn-primary" type="button">Завантажити .py</button>
           <button id="copyReportBtn" class="btn-green" type="button">Скопіювати звіт</button>
+        </div>
+        <details class="cert-verify-box">
+          <summary>Для вчителя: перевірити .py учня</summary>
+          <div class="cert-verify-body">
+            <label class="cert-verify-btn">
+              <span>Обрати завантажений .py файл</span>
+              <input id="verifyPyInput" type="file" accept=".py,.txt" class="hidden">
+            </label>
+            <div class="cert-verify-result" id="verifyPyResult"></div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal modal-profile">
+      <div class="modal-header">
+        <div class="modal-title" id="profileModalTitle"><img class="modal-title-icon" src="./assets/icons/icon-pin.png" alt=""> Вхід учня та захист коду</div>
+        <button class="btn-ghost" type="button" data-close-modal="profileModal" aria-label="Закрити">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="prof-banner hidden" id="profileLegacyNote">
+          Знайдено незбережену роботу — вона прикріпиться до першого профілю!
+        </div>
+        <div class="prof-section hidden" id="profileExistingWrap">
+          <div class="prof-label">Профілі на цьому ПК</div>
+          <div class="prof-chips" id="profileExistingList"></div>
+          <div class="prof-pin-box hidden" id="profilePinUnlock">
+            <span>PIN для <strong id="unlockTargetLabel"></strong>:</span>
+            <input id="unlockPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+            <button id="unlockConfirmBtn" class="btn-primary" type="button">Увійти</button>
+            <button id="unlockCancelBtn" class="btn-ghost" type="button">Скасувати</button>
+          </div>
+        </div>
+        <div class="prof-section">
+          <div class="prof-label">Новий учень або швидкий вхід</div>
+          <div class="prof-form-grid">
+            <div class="field-group">
+              <label for="profileNameInput">Прізвище та ім’я</label>
+              <input id="profileNameInput" type="text" placeholder="Коваленко Максим">
+            </div>
+            <div class="field-group">
+              <label for="profileClassInput">Клас</label>
+              <input id="profileClassInput" type="text" placeholder="8-А">
+            </div>
+            <div class="field-group">
+              <label for="profilePinInput">PIN (4 цифри)</label>
+              <input id="profilePinInput" type="password" inputmode="numeric" maxlength="4" placeholder="1234">
+            </div>
+          </div>
+          <button id="profileLoginBtn" class="btn-green" type="button" style="height: 36px;">Увійти і закріпити прогрес</button>
+          <div class="prof-msg hidden" id="profileStatusMsg"></div>
+        </div>
+        <div class="prof-section">
+          <div class="prof-label">Автознімки коду (відкат змін)</div>
+          <div class="snap-list" id="profileSnapshotsList"></div>
+          <div class="prof-backup-actions">
+            <button id="exportBackupBtn" class="btn-primary" type="button">Завантажити бекап (.json)</button>
+            <button id="importBackupBtn" class="btn-amber" type="button">Відновити з файлу</button>
+            <input id="importBackupFile" type="file" accept=".json,.kodsave.json" class="hidden" aria-hidden="true">
+          </div>
         </div>
       </div>
     </div>
@@ -231,20 +313,20 @@
       <div class="modal-body">
         <div class="g8-guide-block">
           <strong>1. Конвеєр коду</strong>
-          <p>Стрічка рухає рядки коду до шредера. Клікай по потрібних блоках (або перетягуй у редактор), а блоки-пастки пропускай у шредер.</p>
+          <p>Перетягни блок зі стрічки прямо в потрібну зону над редактором (у тіло <code>def click():</code> або в кінець коду). Пастки пропускай у шредер — якщо вкинеш пастку в код, доведеться виправляти баг руками!</p>
         </div>
         <div class="g8-guide-block">
           <strong>2. Крафт-верстак</strong>
-          <p>Обери рецепт угорі, набери 3 потрібні частини з інвентарю та натисни «Скрафтити» — рядок одразу додасться у програму.</p>
+          <p>Обери крок, набери 3 чисті токени з інвентарю та натисни «Скрафтити». Усі блоки мають звичайні кольори без підказок пасток.</p>
         </div>
         <div class="g8-guide-block">
-          <strong>3. Перевірка у вікні Tkinter</strong>
-          <p>У правому вікні можна вводити числа прямо в поля <code>Entry</code> і тиснути кнопку, щоб побачити обчислення наживо.</p>
+          <strong>3. Редактор та вікно Tkinter</strong>
+          <p>Працює клавіша <code>Tab</code> (4 пробіли) та кнопка «Назад». У правому вікні можна вводити числа в <code>Entry</code> і перевіряти обчислення наживо.</p>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="./js/g8/app-g8.js?v=1"></script>
+  <script type="module" src="./js/g8/app-g8.js?v=2"></script>
 </body>
 </html>

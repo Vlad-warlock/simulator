@@ -30,7 +30,7 @@
   padding: 10px 8px 8px;
   border-radius: var(--radius);
   border: 1.5px solid #38bdf8;
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(15, 23, 42, 0.92);
   color: var(--text-main);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -63,7 +63,6 @@
 .cat-str { border-color: #10b981; }
 .cat-logic { border-color: #eab308; }
 .cat-prop { border-color: #22d3ee; }
-.cat-trap { border-color: #f43f5e; }
 
 .craft-bench-body {
   flex: 1;
@@ -113,8 +112,15 @@
 
 .craft-slots {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr) 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+.slot-link {
+  height: 2px;
+  background: linear-gradient(90deg, #22d3ee, #38bdf8);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.6);
 }
 
 .craft-slot {
@@ -128,13 +134,26 @@
   gap: 4px;
 }
 
-.craft-slot.filled {
-  border-style: solid;
+.craft-slot.filled { border-style: solid; }
+.slot-num { font-size: 10px; color: var(--text-muted); }
+
+.craft-feedback {
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--text-muted);
 }
 
-.slot-num {
-  font-size: 10px;
-  color: var(--text-muted);
+.craft-feedback[data-state='ok'] {
+  border-color: rgba(16, 185, 129, 0.55);
+  color: #34d399;
+}
+
+.craft-feedback[data-state='err'] {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fbbf24;
 }
 
 .craft-output-box {
@@ -223,4 +242,5 @@
   .g8-shell { height: auto; min-height: 100dvh; overflow: auto; }
   .g8-split, .craft-grid { grid-template-columns: 1fr; }
   .g8-editor-body { min-height: 260px; }
+  .byte-text { white-space: normal; }
 }
