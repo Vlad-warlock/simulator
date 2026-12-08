@@ -1,8 +1,8 @@
-import { STAGES, PRESET_AVATARS, PRESET_GAMES, API_RESPONSES, STEPS } from './grade10-lite-data.js';
+import { STAGES, PRESET_AVATARS, PRESET_GAMES, API_RESPONSES, QA_BUGS, STEPS } from './grade10-lite-data.js';
 import { escapeHtml } from './utils.js';
 import { playCoin, playSuccess, playTick, playMiss, toggleMute, isMuted } from './sound.js';
 
-const STORAGE_KEY = 'grade10_lite_progress_v1';
+const STORAGE_KEY = 'grade10_lite_progress_v2';
 const PROFILE_KEY = 'grade10_lite_gamer_profile_v1';
 
 const dom = {
@@ -57,6 +57,11 @@ function createDefaultState() {
       saved: false,
       apiTested: false
     },
+    qaFixed: {
+      email: false,
+      password: false,
+      button: false
+    },
     apiIndex: 0,
     apiData: null,
     apiFlying: false,
@@ -83,6 +88,7 @@ function loadState() {
       unlocked: { ...base.unlocked, ...(parsed.unlocked || {}) },
       profile: { ...base.profile, ...(parsed.profile || {}) },
       practice: { ...base.practice, ...(parsed.practice || {}) },
+      qaFixed: { ...base.qaFixed, ...(parsed.qaFixed || {}) },
       apiFlying: false,
       previewFeedback: null,
       rulesError: false
@@ -101,6 +107,7 @@ function saveState() {
       unlocked: state.unlocked,
       profile: state.profile,
       practice: state.practice,
+      qaFixed: state.qaFixed,
       apiIndex: state.apiIndex,
       apiData: state.apiData,
       completed: state.completed
@@ -193,15 +200,19 @@ function renderStep() {
     setBot('idle', step.botPrompt);
   }
 
-  if (step.isPractice) {
+  if (step.isQa) {
+    renderQaControls();
+  } else if (step.isPractice) {
     renderPracticeControls();
   } else {
     renderQuizOptions(step);
   }
 
-  const readyToAdvance = step.isPractice
-    ? (state.practice.picked && state.practice.saved && state.practice.apiTested)
-    : state.stepSolved;
+  const readyToAdvance = step.isQa
+    ? QA_BUGS.every((b) => state.qaFixed[b.id])
+    : step.isPractice
+      ? (state.practice.picked && state.practice.saved && state.practice.apiTested)
+      : state.stepSolved;
 
   dom.nextRow.hidden = !readyToAdvance;
   dom.nextBtn.querySelector('span').textContent = step.isPractice
@@ -210,6 +221,43 @@ function renderStep() {
 
   renderStages();
   renderPreview();
+}
+
+function renderQaControls() {
+  dom.optionsList.innerHTML = QA_BUGS.map((bug) => {
+    const done = Boolean(state.qaFixed[bug.id]);
+    return `
+      <button class="option-btn ${done ? 'is-correct' : ''}" type="button" data-qa-bug="${bug.id}">
+        <span class="key-badge">${done ? '✓' : bug.key}</span>
+        <span class="option-body">
+          <span class="option-title">${escapeHtml(bug.btnTitle)}</span>
+          <span class="option-sub">${escapeHtml(done ? bug.fixedBadge : bug.btnSub)}</span>
+        </span>
+      </button>
+    `;
+  }).join('');
+}
+
+function handleQaFix(bugId) {
+  const bug = QA_BUGS.find((b) => b.id === bugId);
+  if (!bug) return;
+  if (!state.qaFixed[bugId]) {
+    state.qaFixed[bugId] = true;
+    playCoin();
+  } else {
+    playTick();
+  }
+  const allFixed = QA_BUGS.every((b) => state.qaFixed[b.id]);
+  if (allFixed && !state.stepSolved) {
+    state.stepSolved = true;
+    state.stars = Math.min(STEPS.length, state.stars + 1);
+    playSuccess();
+    setBot('cool', 'Усі 3 помилки знайдено й виправлено! Ти справжній QA-тестувальник! Тисни «Далі»!', 'success');
+  } else {
+    setBot('happy', bug.botFeedback, 'success');
+  }
+  saveState();
+  renderStep();
 }
 
 function renderQuizOptions(step) {
@@ -382,6 +430,33 @@ function checkPracticeComplete() {
 }
 
 function renderPreview() {
+  const step = STEPS[state.stepIndex];
+  if (step && step.isQa) {
+    const fixedCount = QA_BUGS.filter((b) => state.qaFixed[b.id]).length;
+    const allFixed = fixedCount === QA_BUGS.length;
+    dom.previewBadges.innerHTML = `<span class="mini-status-pill ${allFixed ? 'green' : ''}">🐞 Виправлено: ${fixedCount} / ${QA_BUGS.length}</span>`;
+    dom.previewStage.innerHTML = `
+      <div class="qa-card ${allFixed ? 'all-fixed' : ''}">
+        <div class="qa-header">
+          <div class="qa-title">🐞 Зламана форма турніру — клікни по багу!</div>
+        </div>
+        ${QA_BUGS.map((bug) => {
+          const done = Boolean(state.qaFixed[bug.id]);
+          return `
+            <button type="button" class="qa-bug-btn ${done ? 'fixed' : ''}" data-qa-bug="${bug.id}">
+              <div class="qa-bug-top">
+                <span>${escapeHtml(bug.fieldLabel)}</span>
+                <span class="qa-badge">${escapeHtml(done ? bug.fixedBadge : bug.brokenBadge)}</span>
+              </div>
+              <div class="qa-field-mock">${escapeHtml(done ? bug.fixedValue : bug.brokenValue)}</div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+    return;
+  }
+
   const badges = [];
   if (state.unlocked.shell) badges.push('<span class="mini-status-pill">&lt;form&gt;</span>');
   if (state.unlocked.validation) badges.push('<span class="mini-status-pill green">🛡️ required</span>');
@@ -634,10 +709,20 @@ dom.optionsList.addEventListener('click', (ev) => {
   const pracBtn = ev.target.closest('[data-practice-action]');
   if (pracBtn) {
     handlePracticeAction(pracBtn.dataset.practiceAction);
+    return;
+  }
+  const qaBtn = ev.target.closest('[data-qa-bug]');
+  if (qaBtn) {
+    handleQaFix(qaBtn.dataset.qaBug);
   }
 });
 
 dom.previewStage.addEventListener('click', (ev) => {
+  const qaBtn = ev.target.closest('[data-qa-bug]');
+  if (qaBtn) {
+    handleQaFix(qaBtn.dataset.qaBug);
+    return;
+  }
   const avatarBtn = ev.target.closest('[data-avatar-id]');
   if (avatarBtn) {
     state.profile.avatarId = avatarBtn.dataset.avatarId;
@@ -699,7 +784,9 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === '1' || ev.key === '2' || ev.key === '3') {
     const idx = Number(ev.key) - 1;
     const step = STEPS[state.stepIndex];
-    if (step.isPractice) {
+    if (step.isQa) {
+      handleQaFix(QA_BUGS[idx].id);
+    } else if (step.isPractice) {
       handlePracticeAction(['pick', 'save', 'api'][idx]);
     } else {
       handleQuizOption(idx);

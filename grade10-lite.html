@@ -6,7 +6,7 @@
   <title>Веб-майстерня з Байтом · 10 клас</title>
   <link rel="icon" type="image/png" href="./assets/bot-idle.png">
   <link rel="stylesheet" href="./css/tokens.css?v=10">
-  <link rel="stylesheet" href="./css/grade10-lite.css?v=1">
+  <link rel="stylesheet" href="./css/grade10-lite.css?v=2">
 </head>
 <body>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -28,7 +28,7 @@
         <div class="star-pill" title="Зібрані зірочки">
           <span aria-hidden="true">⭐</span>
           <span id="starCount">0</span>
-          <span class="star-total">/ 8</span>
+          <span class="star-total" id="starTotal">/ 9</span>
         </div>
         <button id="speakBtn" class="hud-action-btn btn-speak" type="button" title="Прочитати вголос (клавіша R)">
           <span aria-hidden="true">🗣️</span>
@@ -111,7 +111,7 @@
     <div class="cert-card">
       <div class="cert-glow" aria-hidden="true"></div>
       <img class="cert-bot" src="./assets/bot-cool.png" alt="Щасливий Байт">
-      <div class="cert-stars" aria-hidden="true">⭐⭐⭐⭐⭐⭐⭐⭐</div>
+      <div class="cert-stars" aria-hidden="true">⭐⭐⭐⭐⭐⭐⭐⭐⭐</div>
       <h2 id="certHeading" class="cert-title">Роботу виконано!</h2>
       <p class="cert-sub" id="certSub">
         Ти зібрав інтерактивну сторінку «Профіль геймера», опанував HTML-форми, валідацію, localStorage та API!
@@ -128,6 +128,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/grade10-lite.js?v=1"></script>
+  <script type="module" src="./js/grade10-lite.js?v=2"></script>
 </body>
 </html>

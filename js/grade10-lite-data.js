@@ -23,6 +23,45 @@ export const API_RESPONSES = [
   { server: 'UA-Arena #2', ping: '14 мс', status: 'Супер', tip: 'Ось так працюють живі віджети на сучасних сайтах!' }
 ];
 
+export const QA_BUGS = [
+  {
+    id: 'email',
+    key: '1',
+    fieldLabel: 'Електронна пошта',
+    brokenValue: 'gamer_ua.gmail.com',
+    fixedValue: 'gamer_ua@gmail.com',
+    brokenBadge: 'Помилка: немає знака @',
+    fixedBadge: 'Виправлено: type="email"',
+    btnTitle: '1. Полагодити пошту (немає знака @)',
+    btnSub: 'Додати перевірку email-адреси',
+    botFeedback: 'Точно! Пошта завжди має містити знак @ — для цього в HTML ставлять type="email".'
+  },
+  {
+    id: 'password',
+    key: '2',
+    fieldLabel: 'Пароль гравця',
+    brokenValue: 'SuperSecret123',
+    fixedValue: '••••••••••••••',
+    brokenBadge: 'Помилка: пароль видно всім!',
+    fixedBadge: 'Виправлено: type="password"',
+    btnTitle: '2. Сховати пароль за крапочками',
+    btnSub: 'Увімкнути type="password" для безпеки',
+    botFeedback: 'Супер! Тепер пароль схований за крапочками, і ніхто не підгледить його на екрані.'
+  },
+  {
+    id: 'button',
+    key: '3',
+    fieldLabel: 'Кнопка відправки',
+    brokenValue: '🚫 Зареєструватись (не натискається)',
+    fixedValue: '✅ Зареєструватись (працює!)',
+    brokenBadge: 'Помилка: кнопка заблокована',
+    fixedBadge: 'Виправлено: робочий submit',
+    btnTitle: '3. Полагодити кнопку «Зареєструватись»',
+    btnSub: 'Увімкнути відправку форми без втрати даних',
+    botFeedback: 'Молодець! Кнопка знову працює і не губить дані форми.'
+  }
+];
+
 export const STEPS = [
   {
     id: 'form-container',
@@ -247,6 +286,18 @@ export const STEPS = [
         feedback: 'Заголовок не вміє ходити на сервер по дані. Потрібна команда fetch()!'
       }
     ]
+  },
+  {
+    id: 'pr5-qa-bugs',
+    stage: 3,
+    lessonTag: 'Урок 25 · QA-тестувальник',
+    theoryTitle: 'Знайди та виправ 3 помилки у формі!',
+    theoryText:
+      'Справжній тестувальник (QA) перевіряє, чи безпечна форма: чи є @ у пошті, чи схований пароль за крапочками та чи працює кнопка відправки.',
+    theoryCode: 'type="email"  ·  type="password"  ·  <button type="submit">',
+    question: 'Клікни на кожну з 3 помилок (праворуч на зламаній формі або кнопками 1–3 нижче):',
+    botPrompt: 'Ой! На сусідньому сайті зламалася форма реєстрації. Допоможи знайти й виправити 3 баги!',
+    isQa: true
   },
   {
     id: 'pr5-live-test',
