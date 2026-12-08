@@ -1,645 +1,610 @@
-import { STAGES, PRESET_AVATARS, PRESET_GAMES, API_RESPONSES, QA_BUGS, STEPS } from './grade10-lite-data.js';
+import {
+  SHIFTS,
+  SIZES,
+  TOPPINGS,
+  PIZZA_ORDERS,
+  VALIDATION_TICKETS,
+  API_STEPS,
+  QA_TERMINAL_BUGS,
+  FINAL_VIP_ORDER
+} from './grade10-lite-data.js';
 import { escapeHtml } from './utils.js';
 import { playCoin, playSuccess, playTick, playMiss, toggleMute, isMuted } from './sound.js';
 
-const STORAGE_KEY = 'grade10_lite_progress_v2';
-const PROFILE_KEY = 'grade10_lite_gamer_profile_v1';
+const SAVE_KEY = 'pizzeria_g10_state_v1';
+const CASH_LOG_KEY = 'pizzeria_g10_cash_log_v1';
+
+// Sequence of 11 playable tasks across 4 lessons
+const TASKS = [
+  { kind: 'pizza', shift: 0, orderIdx: 0 },
+  { kind: 'pizza', shift: 0, orderIdx: 1 },
+  { kind: 'ticket', shift: 1, ticketIdx: 0 },
+  { kind: 'ticket', shift: 1, ticketIdx: 1 },
+  { kind: 'ticket', shift: 1, ticketIdx: 2 },
+  { kind: 'ticket', shift: 1, ticketIdx: 3 },
+  { kind: 'api', shift: 2, apiIdx: 0 },
+  { kind: 'api', shift: 2, apiIdx: 1 },
+  { kind: 'api', shift: 2, apiIdx: 2 },
+  { kind: 'qa', shift: 3 },
+  { kind: 'vip', shift: 3 }
+];
 
 const dom = {
-  stageBar: document.getElementById('stageBar'),
-  starCount: document.getElementById('starCount'),
-  speakBtn: document.getElementById('speakBtn'),
-  speakBtnLabel: document.getElementById('speakBtnLabel'),
-  cardSpeakBtn: document.getElementById('cardSpeakBtn'),
+  shiftBar: document.getElementById('shiftBar'),
+  doneCount: document.getElementById('doneCount'),
+  totalCount: document.getElementById('totalCount'),
   soundBtn: document.getElementById('soundBtn'),
   resetBtn: document.getElementById('resetBtn'),
-  botImg: document.getElementById('botImg'),
-  botSpeech: document.getElementById('botSpeech'),
-  lessonTag: document.getElementById('lessonTag'),
   theoryTitle: document.getElementById('theoryTitle'),
+  shiftTag: document.getElementById('shiftTag'),
   theoryText: document.getElementById('theoryText'),
   theoryCode: document.getElementById('theoryCode'),
-  taskQuestion: document.getElementById('taskQuestion'),
-  optionsList: document.getElementById('optionsList'),
-  nextRow: document.getElementById('nextRow'),
+  feedbackBar: document.getElementById('feedbackBar'),
+  controlsBody: document.getElementById('controlsBody'),
+  nextWrap: document.getElementById('nextWrap'),
   nextBtn: document.getElementById('nextBtn'),
-  previewBadges: document.getElementById('previewBadges'),
-  previewStage: document.getElementById('previewStage'),
-  certOverlay: document.getElementById('certOverlay'),
-  certSummary: document.getElementById('certSummary'),
-  downloadCertBtn: document.getElementById('downloadCertBtn'),
+  nextBtnText: document.getElementById('nextBtnText'),
+  stageTitle: document.getElementById('stageTitle'),
+  stagePills: document.getElementById('stagePills'),
+  stageCanvas: document.getElementById('stageCanvas'),
+  finishOverlay: document.getElementById('finishOverlay'),
+  finishStats: document.getElementById('finishStats'),
+  downloadCardBtn: document.getElementById('downloadCardBtn'),
   playAgainBtn: document.getElementById('playAgainBtn'),
   confettiCanvas: document.getElementById('confettiCanvas')
 };
 
-function createDefaultState() {
+function defaultState() {
   return {
-    stepIndex: 0,
-    stepSolved: false,
-    stars: 0,
-    unlocked: {
-      shell: false,
-      controls: false,
-      submitBtn: false,
-      validation: false,
-      storage: false,
-      apiBadge: false,
-      apiWidget: false
-    },
-    profile: {
-      avatarId: PRESET_AVATARS[0].id,
-      gameId: PRESET_GAMES[0].id,
-      rulesAccepted: false,
-      savedOnce: false
-    },
-    practice: {
-      picked: false,
-      saved: false,
-      apiTested: false
-    },
-    qaFixed: {
-      email: false,
-      password: false,
-      button: false
-    },
-    apiIndex: 0,
-    apiData: null,
-    apiFlying: false,
-    previewFeedback: null,
-    rulesError: false,
+    taskIdx: 0,
+    solved: false,
+    size: 'medium',
+    toppings: [],
+    vipChecked: false,
+    baked: false,
+    cashLog: [],
+    apiRoute: false,
+    apiRain: false,
+    apiDelivered: false,
+    lastJson: '',
+    qaFixed: { email: false, password: false, submit: false },
+    pizzasBaked: 0,
+    bugsFound: 0,
     completed: false
   };
 }
 
 let state = loadState();
-let speaking = false;
-let confettiParticles = [];
 let confettiRaf = null;
 
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultState();
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
-    const base = createDefaultState();
+    const base = defaultState();
     return {
       ...base,
       ...parsed,
-      unlocked: { ...base.unlocked, ...(parsed.unlocked || {}) },
-      profile: { ...base.profile, ...(parsed.profile || {}) },
-      practice: { ...base.practice, ...(parsed.practice || {}) },
-      qaFixed: { ...base.qaFixed, ...(parsed.qaFixed || {}) },
-      apiFlying: false,
-      previewFeedback: null,
-      rulesError: false
+      toppings: Array.isArray(parsed.toppings) ? parsed.toppings : [],
+      cashLog: Array.isArray(parsed.cashLog) ? parsed.cashLog : [],
+      qaFixed: { ...base.qaFixed, ...(parsed.qaFixed || {}) }
     };
   } catch {
-    return createDefaultState();
+    return defaultState();
   }
 }
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      stepIndex: state.stepIndex,
-      stepSolved: state.stepSolved,
-      stars: state.stars,
-      unlocked: state.unlocked,
-      profile: state.profile,
-      practice: state.practice,
-      qaFixed: state.qaFixed,
-      apiIndex: state.apiIndex,
-      apiData: state.apiData,
-      completed: state.completed
-    }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    localStorage.setItem(CASH_LOG_KEY, JSON.stringify(state.cashLog));
   } catch {
-    // Ignore quota errors in private mode
+    // Ignore private mode storage limits
   }
 }
 
-function setBot(mood, text, tone = '') {
-  const sprites = {
-    idle: './assets/bot-idle.png',
-    happy: './assets/bot-happy.png',
-    cool: './assets/bot-cool.png',
-    hint: './assets/bot-sus.png'
-  };
-  dom.botImg.src = sprites[mood] || sprites.idle;
-  dom.botImg.classList.remove('bounce');
-  void dom.botImg.offsetWidth;
-  dom.botImg.classList.add('bounce');
-
-  dom.botSpeech.textContent = text;
-  dom.botSpeech.className = 'bot-speech' + (tone ? ` is-${tone}` : '');
+function setFeedback(text, mode = '') {
+  dom.feedbackBar.textContent = text;
+  dom.feedbackBar.className = 'feedback-bar' + (mode ? ` ${mode}` : '');
 }
 
-function stopSpeech() {
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-  }
-  speaking = false;
-  dom.speakBtn.classList.remove('speaking');
-  dom.speakBtnLabel.textContent = 'Озвучити';
-}
-
-function speakCurrentStep() {
-  if (!('speechSynthesis' in window)) {
-    setBot('hint', 'Твій браузер не підтримує озвучку тексту, але всі підказки є на екрані!', 'hint');
-    return;
-  }
-  if (speaking) {
-    stopSpeech();
-    return;
-  }
-  const step = STEPS[state.stepIndex];
-  const fullText = `${step.theoryTitle}. ${step.theoryText}. Завдання: ${step.question}`;
-  const utter = new SpeechSynthesisUtterance(fullText);
-  utter.lang = 'uk-UA';
-  utter.rate = 0.96;
-
-  const voices = window.speechSynthesis.getVoices();
-  const ukVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('uk'));
-  if (ukVoice) utter.voice = ukVoice;
-
-  utter.onstart = () => {
-    speaking = true;
-    dom.speakBtn.classList.add('speaking');
-    dom.speakBtnLabel.textContent = 'Зупинити';
-  };
-  utter.onend = stopSpeech;
-  utter.onerror = stopSpeech;
-
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utter);
-}
-
-function renderStages() {
-  const currentStage = STEPS[state.stepIndex].stage;
-  dom.stageBar.innerHTML = STAGES.map((st) => {
-    const cls = state.completed || st.id < currentStage
-      ? 'stage-pill done'
-      : st.id === currentStage
-        ? 'stage-pill active'
-        : 'stage-pill';
-    const mark = state.completed || st.id < currentStage ? '✓ ' : '';
-    return `<div class="${cls}">${mark}${escapeHtml(st.short)}: ${escapeHtml(st.title)}</div>`;
+function renderHud() {
+  const curShift = TASKS[state.taskIdx].shift;
+  dom.shiftBar.innerHTML = SHIFTS.map((sh) => {
+    const cls = state.completed || sh.id < curShift
+      ? 'shift-pill done'
+      : sh.id === curShift
+        ? 'shift-pill active'
+        : 'shift-pill';
+    return `<div class="${cls}">${escapeHtml(sh.label)}: ${escapeHtml(sh.name)}</div>`;
   }).join('');
-  dom.starCount.textContent = String(state.stars);
+  dom.doneCount.textContent = String(state.completed ? TASKS.length : state.taskIdx + (state.solved ? 1 : 0));
+  dom.totalCount.textContent = String(TASKS.length);
 }
 
-function renderStep() {
-  stopSpeech();
-  const step = STEPS[state.stepIndex];
-  dom.lessonTag.textContent = step.lessonTag;
-  dom.theoryTitle.textContent = step.theoryTitle;
-  dom.theoryText.textContent = step.theoryText;
-  dom.theoryCode.textContent = step.theoryCode;
-  dom.taskQuestion.textContent = step.question;
+function renderPizzaSvg(sizeId, toppings, baked) {
+  const sizeObj = SIZES.find((s) => s.id === sizeId) || SIZES[1];
+  const r = sizeObj.radius;
+  const has = (id) => toppings.includes(id);
 
-  if (!state.stepSolved) {
-    setBot('idle', step.botPrompt);
+  const sauceSvg = has('sauce')
+    ? `<circle cx="150" cy="150" r="${r - 12}" fill="#dc2626" opacity="0.92" />`
+    : '';
+
+  const cheeseSvg = has('cheese')
+    ? `<circle cx="150" cy="150" r="${r - 16}" fill="#fde047" opacity="0.88" stroke="#facc15" stroke-width="4" stroke-dasharray="12 6" />`
+    : '';
+
+  const pepCoords = [[-36, -24], [32, -30], [0, 4], [-32, 34], [36, 26], [0, -44]];
+  const pepSvg = has('pepperoni')
+    ? pepCoords.map(([dx, dy]) => {
+      const k = r / 108;
+      return `<circle cx="${150 + dx * k}" cy="${150 + dy * k}" r="${12 * k}" fill="#991b1b" stroke="#ef4444" stroke-width="2" />`;
+    }).join('')
+    : '';
+
+  const mushCoords = [[-44, 6], [42, -4], [-10, -34], [14, 42], [-18, 16]];
+  const mushSvg = has('mushrooms')
+    ? mushCoords.map(([dx, dy]) => {
+      const k = r / 108;
+      const x = 150 + dx * k;
+      const y = 150 + dy * k;
+      return `<g transform="translate(${x},${y})">
+        <path d="M-9,2 A9,8 0 0,1 9,2 Z" fill="#d6d3d1" />
+        <rect x="-3" y="2" width="6" height="7" rx="2" fill="#a8a29e" />
+      </g>`;
+    }).join('')
+    : '';
+
+  const oliveCoords = [[22, -12], [-22, -10], [8, 22], [-26, -34], [28, 36]];
+  const oliveSvg = has('olives')
+    ? oliveCoords.map(([dx, dy]) => {
+      const k = r / 108;
+      return `<circle cx="${150 + dx * k}" cy="${150 + dy * k}" r="${6.5 * k}" fill="none" stroke="#1e293b" stroke-width="4" />`;
+    }).join('')
+    : '';
+
+  const crustColor = baked ? '#b45309' : '#d97706';
+  const doughColor = baked ? '#f59e0b' : '#fcd34d';
+
+  return `
+    <svg class="pizza-svg" viewBox="0 0 300 300" aria-label="Піца на дошці">
+      <circle cx="150" cy="150" r="134" fill="#451a03" stroke="#78350f" stroke-width="8" />
+      <circle cx="150" cy="150" r="${r}" fill="${crustColor}" />
+      <circle cx="150" cy="150" r="${r - 10}" fill="${doughColor}" />
+      ${sauceSvg}
+      ${cheeseSvg}
+      ${pepSvg}
+      ${mushSvg}
+      ${oliveSvg}
+    </svg>
+  `;
+}
+
+function renderMapSvg() {
+  const courierX = state.apiDelivered ? 395 : (state.apiRoute ? 140 : 62);
+  const rainSvg = state.apiRain
+    ? `<g stroke="#38bdf8" stroke-width="2" opacity="0.85">
+        <line x1="150" y1="36" x2="144" y2="52" />
+        <line x1="185" y1="30" x2="179" y2="46" />
+        <line x1="220" y1="38" x2="214" y2="54" />
+        <line x1="260" y1="32" x2="254" y2="48" />
+      </g>`
+    : '';
+
+  const routeSvg = state.apiRoute
+    ? `<path d="M 70 155 Q 170 95, 240 140 T 405 115" fill="none" stroke="#22d3ee" stroke-width="6" stroke-dasharray="10 8" />`
+    : `<path d="M 70 155 Q 170 95, 240 140 T 405 115" fill="none" stroke="#334155" stroke-width="4" stroke-dasharray="6 8" />`;
+
+  return `
+    <svg class="map-svg" viewBox="0 0 460 220" aria-label="Карта доставки піци">
+      <rect x="0" y="0" width="460" height="220" rx="8" fill="#0b1324" />
+      <rect x="25" y="135" width="76" height="50" rx="6" fill="#7c2d12" stroke="#f59e0b" stroke-width="2" />
+      <text x="63" y="165" text-anchor="middle" fill="#fef3c7" font-size="13" font-weight="700">Піцерія</text>
+
+      <rect x="366" y="88" width="72" height="50" rx="6" fill="#1e3a5f" stroke="#22d3ee" stroke-width="2" />
+      <text x="402" y="118" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700">Клієнт</text>
+
+      ${routeSvg}
+      ${rainSvg}
+
+      <g transform="translate(${courierX}, 126)" style="transition: transform 0.7s ease;">
+        <circle cx="0" cy="0" r="18" fill="${state.apiDelivered ? '#10b981' : '#f59e0b'}" />
+        <text x="0" y="5" text-anchor="middle" fill="#090e1a" font-size="12" font-weight="800">${state.apiDelivered ? 'OK' : 'GO'}</text>
+      </g>
+    </svg>
+  `;
+}
+
+function renderTask() {
+  const task = TASKS[state.taskIdx];
+  renderHud();
+
+  dom.nextWrap.hidden = !state.solved;
+  dom.nextBtnText.textContent = state.taskIdx === TASKS.length - 1 ? 'Завершити зміну' : 'Далі';
+
+  if (task.kind === 'pizza' || task.kind === 'vip') {
+    renderPizzaTask(task);
+  } else if (task.kind === 'ticket') {
+    renderTicketTask(task);
+  } else if (task.kind === 'api') {
+    renderApiTask(task);
+  } else if (task.kind === 'qa') {
+    renderQaTask();
   }
-
-  if (step.isQa) {
-    renderQaControls();
-  } else if (step.isPractice) {
-    renderPracticeControls();
-  } else {
-    renderQuizOptions(step);
-  }
-
-  const readyToAdvance = step.isQa
-    ? QA_BUGS.every((b) => state.qaFixed[b.id])
-    : step.isPractice
-      ? (state.practice.picked && state.practice.saved && state.practice.apiTested)
-      : state.stepSolved;
-
-  dom.nextRow.hidden = !readyToAdvance;
-  dom.nextBtn.querySelector('span').textContent = step.isPractice
-    ? 'Отримати сертифікат «Роботу виконано!»'
-    : 'Далі до наступного кроку';
-
-  renderStages();
-  renderPreview();
 }
 
-function renderQaControls() {
-  dom.optionsList.innerHTML = QA_BUGS.map((bug) => {
-    const done = Boolean(state.qaFixed[bug.id]);
-    return `
-      <button class="option-btn ${done ? 'is-correct' : ''}" type="button" data-qa-bug="${bug.id}">
-        <span class="key-badge">${done ? '✓' : bug.key}</span>
-        <span class="option-body">
-          <span class="option-title">${escapeHtml(bug.btnTitle)}</span>
-          <span class="option-sub">${escapeHtml(done ? bug.fixedBadge : bug.btnSub)}</span>
-        </span>
-      </button>
-    `;
-  }).join('');
-}
+function renderPizzaTask(task) {
+  const isVip = task.kind === 'vip';
+  const order = isVip ? FINAL_VIP_ORDER : PIZZA_ORDERS[task.orderIdx];
 
-function handleQaFix(bugId) {
-  const bug = QA_BUGS.find((b) => b.id === bugId);
-  if (!bug) return;
-  if (!state.qaFixed[bugId]) {
-    state.qaFixed[bugId] = true;
-    playCoin();
-  } else {
-    playTick();
-  }
-  const allFixed = QA_BUGS.every((b) => state.qaFixed[b.id]);
-  if (allFixed && !state.stepSolved) {
-    state.stepSolved = true;
-    state.stars = Math.min(STEPS.length, state.stars + 1);
-    playSuccess();
-    setBot('cool', 'Усі 3 помилки знайдено й виправлено! Ти справжній QA-тестувальник! Тисни «Далі»!', 'success');
-  } else {
-    setBot('happy', bug.botFeedback, 'success');
-  }
-  saveState();
-  renderStep();
-}
+  dom.shiftTag.textContent = isVip ? 'Урок 25 · Фінал' : 'Урок 22 · Форми';
+  dom.theoryTitle.textContent = isVip ? 'Урок 25. Фінальне замовлення' : order.theoryTitle;
+  dom.theoryText.textContent = isVip
+    ? 'Збери піцу за замовленням, постав галочку підтвердження (валідація required) і відправ у піч.'
+    : order.theoryText;
+  dom.theoryCode.textContent = isVip
+    ? '<form> + radio + checkbox + required + localStorage'
+    : order.codeHint;
 
-function renderQuizOptions(step) {
-  dom.optionsList.innerHTML = step.options.map((opt, idx) => {
-    const solvedCorrect = state.stepSolved && opt.correct;
-    const cls = solvedCorrect ? 'option-btn is-correct' : 'option-btn';
-    const disabled = state.stepSolved ? 'disabled' : '';
-    return `
-      <button class="${cls}" type="button" data-opt-index="${idx}" ${disabled}>
-        <span class="key-badge">${idx + 1}</span>
-        <span class="option-body">
-          <span class="option-title">${escapeHtml(opt.label)}</span>
-          <span class="option-sub">${escapeHtml(opt.sub)}</span>
-        </span>
-      </button>
-    `;
-  }).join('');
-}
+  dom.stageTitle.textContent = 'Кухня піцерії';
+  dom.stagePills.innerHTML = `<span class="stage-pill">Розмір: radio</span><span class="stage-pill">Начинки: checkbox</span>`;
 
-function renderPracticeControls() {
-  const items = [
-    {
-      key: '1',
-      action: 'pick',
-      done: state.practice.picked,
-      title: '1. Обрати гру та поставити галочку правил',
-      sub: state.practice.picked ? 'Готово! Вибір зроблено.' : 'Клікни тут або прямо у формі праворуч'
-    },
-    {
-      key: '2',
-      action: 'save',
-      done: state.practice.saved,
-      title: '2. Натиснути «Зберегти профіль» (Валідація + localStorage)',
-      sub: state.practice.saved ? 'Готово! Профіль збережено в пам’яті.' : 'Перевірить галочку й збереже профіль'
-    },
-    {
-      key: '3',
-      action: 'api',
-      done: state.practice.apiTested,
-      title: '3. Натиснути «Перевірити сервер (API)»',
-      sub: state.practice.apiTested ? 'Готово! API-відповідь отримано.' : 'Відправить fetch-запит і покаже пінг'
-    }
-  ];
-
-  dom.optionsList.innerHTML = items.map((it) => `
-    <button class="option-btn ${it.done ? 'is-correct' : ''}" type="button" data-practice-action="${it.action}">
-      <span class="key-badge">${it.done ? '✓' : it.key}</span>
-      <span class="option-body">
-        <span class="option-title">${escapeHtml(it.title)}</span>
-        <span class="option-sub">${escapeHtml(it.sub)}</span>
-      </span>
+  const sizeBtns = SIZES.map((s, idx) => `
+    <button type="button" class="big-btn ${state.size === s.id ? 'selected' : ''}" data-size="${s.id}" ${state.solved ? 'disabled' : ''}>
+      <span class="kbd-chip">${idx + 1}</span>
+      <span>${escapeHtml(s.label)}</span>
     </button>
   `).join('');
+
+  const topBtns = TOPPINGS.map((t) => {
+    const active = state.toppings.includes(t.id);
+    return `
+      <button type="button" class="big-btn ${active ? 'good' : ''}" data-topping="${t.id}" ${state.solved ? 'disabled' : ''}>
+        <span class="kbd-chip">${active ? '✓' : '+'}</span>
+        <span>${escapeHtml(t.label)}</span>
+      </button>
+    `;
+  }).join('');
+
+  const vipCheckHtml = isVip ? `
+    <button type="button" class="big-btn ${state.vipChecked ? 'good' : ''}" data-vip-check="1" ${state.solved ? 'disabled' : ''}>
+      <span class="kbd-chip">${state.vipChecked ? '✓' : ''}</span>
+      <span>Підтвердити замовлення (required)</span>
+    </button>
+  ` : '';
+
+  dom.controlsBody.innerHTML = `
+    <div>
+      <div class="ctrl-section-label">Розмір піци (radio — один варіант):</div>
+      <div class="btn-grid">${sizeBtns}</div>
+    </div>
+    <div>
+      <div class="ctrl-section-label">Начинки (checkbox — можна кілька):</div>
+      <div class="btn-grid">${topBtns}</div>
+    </div>
+    ${vipCheckHtml}
+    <button type="button" class="bake-btn" data-bake="1" ${state.solved ? 'disabled' : ''}>
+      <span>Відправити піцу в піч (submit)</span>
+      <span class="kbd-chip">Enter</span>
+    </button>
+  `;
+
+  dom.stageCanvas.innerHTML = `
+    <div class="client-row">
+      <img class="client-img" src="${order.sprite}" alt="${escapeHtml(order.clientName)}">
+      <div>
+        <div class="client-name">${escapeHtml(order.clientName)}</div>
+        <div class="client-speech">${escapeHtml(order.speech)}</div>
+      </div>
+    </div>
+    <div class="pizza-board-wrap ${state.baked ? 'baking' : ''}">
+      ${renderPizzaSvg(state.size, state.toppings, state.baked)}
+      ${state.baked ? '<div class="oven-badge">Піца спечена</div>' : ''}
+    </div>
+  `;
 }
 
-function handleQuizOption(idx) {
-  const step = STEPS[state.stepIndex];
-  if (!step || step.isPractice || state.stepSolved) return;
+function checkPizzaOrder() {
+  const task = TASKS[state.taskIdx];
+  const isVip = task.kind === 'vip';
+  const order = isVip ? FINAL_VIP_ORDER : PIZZA_ORDERS[task.orderIdx];
+
+  if (state.size !== order.needSize) {
+    const needLabel = SIZES.find((s) => s.id === order.needSize).label;
+    playMiss();
+    setFeedback(`Не той розмір. Клієнт просив: ${needLabel}.`, 'warn');
+    return;
+  }
+
+  const missing = order.needToppings.filter((t) => !state.toppings.includes(t));
+  if (missing.length > 0) {
+    const names = missing.map((id) => TOPPINGS.find((t) => t.id === id).label).join(', ');
+    playMiss();
+    setFeedback(`Забув додати: ${names}.`, 'warn');
+    return;
+  }
+
+  const extra = state.toppings.filter((t) => !order.needToppings.includes(t));
+  if (extra.length > 0) {
+    const names = extra.map((id) => TOPPINGS.find((t) => t.id === id).label).join(', ');
+    playMiss();
+    setFeedback(`Є зайва начинка: ${names}. Клікни по ній, щоб прибрати.`, 'warn');
+    return;
+  }
+
+  if (isVip && !state.vipChecked) {
+    playMiss();
+    setFeedback('Спрацювала валідація (required): постав галочку підтвердження перед випічкою.', 'warn');
+    return;
+  }
+
+  state.baked = true;
+  state.solved = true;
+  state.pizzasBaked += 1;
+  if (isVip) {
+    state.cashLog.push(`VIP: ${order.clientName} — мала піца`);
+  }
+  playSuccess();
+  setFeedback(`${order.clientName} задоволений! Піца готова, тисни «Далі».`, 'ok');
+  saveState();
+  renderTask();
+}
+
+function renderTicketTask(task) {
+  const ticket = VALIDATION_TICKETS[task.ticketIdx];
+  dom.shiftTag.textContent = `Урок 23 · Чек ${task.ticketIdx + 1} з ${VALIDATION_TICKETS.length}`;
+  dom.theoryTitle.textContent = 'Урок 23. Валідація та збереження в localStorage';
+  dom.theoryText.textContent = 'Перед збереженням форма перевіряє дані (валідація): чи не порожнє ім’я, чи є @ у пошті, чи правильно вказано телефон. Добрі чеки записуються в localStorage браузера.';
+  dom.theoryCode.textContent = 'required · type="email" · localStorage.setItem("orders", data)';
+
+  dom.stageTitle.textContent = 'Каса та журнал localStorage';
+  dom.stagePills.innerHTML = `<span class="stage-pill">Валідація</span><span class="stage-pill">Збережено: ${state.cashLog.length}</span>`;
+
+  dom.controlsBody.innerHTML = `
+    <div class="ctrl-section-label">Перевір чек праворуч і прийми рішення:</div>
+    <div class="btn-stack">
+      <button type="button" class="big-btn ${state.solved && ticket.valid ? 'good' : ''}" data-ticket-choice="valid" ${state.solved ? 'disabled' : ''}>
+        <span class="kbd-chip">1</span>
+        <span>У роботу (усі поля правильні)</span>
+      </button>
+      <button type="button" class="big-btn ${state.solved && !ticket.valid ? 'good' : ''}" data-ticket-choice="invalid" ${state.solved ? 'disabled' : ''}>
+        <span class="kbd-chip">2</span>
+        <span>Відхилити (у чеку є помилка)</span>
+      </button>
+    </div>
+  `;
+
+  const logHtml = state.cashLog.length > 0
+    ? state.cashLog.map((item) => `<div class="storage-item">${escapeHtml(item)}</div>`).join('')
+    : '<div class="ticket-key">Поки що журнал порожній.</div>';
+
+  dom.stageCanvas.innerHTML = `
+    <div class="ticket-card">
+      <div class="ctrl-section-label">Чек замовлення #${task.ticketIdx + 1}</div>
+      <div class="ticket-row"><span class="ticket-key">Ім’я:</span><span class="ticket-val">${escapeHtml(ticket.client)}</span></div>
+      <div class="ticket-row"><span class="ticket-key">Телефон:</span><span class="ticket-val">${escapeHtml(ticket.phone)}</span></div>
+      <div class="ticket-row"><span class="ticket-key">Пошта:</span><span class="ticket-val">${escapeHtml(ticket.email)}</span></div>
+      <div class="ticket-row"><span class="ticket-key">Замовлення:</span><span class="ticket-val">${escapeHtml(ticket.pizza)}</span></div>
+    </div>
+    <div class="storage-log">
+      <div class="storage-log-title">Журнал каси (localStorage):</div>
+      ${logHtml}
+    </div>
+  `;
+}
+
+function handleTicketChoice(choice) {
+  if (state.solved) return;
+  const ticket = VALIDATION_TICKETS[TASKS[state.taskIdx].ticketIdx];
+  const pickedValid = choice === 'valid';
+
+  if (pickedValid === ticket.valid) {
+    state.solved = true;
+    if (ticket.valid) {
+      state.cashLog.push(`${ticket.client} (${ticket.email}) — ${ticket.pizza}`);
+    } else {
+      state.bugsFound += 1;
+    }
+    playCoin();
+    setFeedback(ticket.reason, 'ok');
+    saveState();
+    renderTask();
+  } else {
+    playMiss();
+    const hint = ticket.valid
+      ? 'Подивись ще раз: у цьому чеку ім’я, телефон і пошта з @ заповнені без помилок.'
+      : 'Придивись уважніше до полів імені, телефону та пошти — там є помилка.';
+    setFeedback(hint, 'warn');
+  }
+}
+
+function renderApiTask(task) {
+  const step = API_STEPS[task.apiIdx];
+  dom.shiftTag.textContent = `Урок 24 · API (${task.apiIdx + 1}/${API_STEPS.length})`;
+  dom.theoryTitle.textContent = step.theoryTitle;
+  dom.theoryText.textContent = step.theoryText;
+  dom.theoryCode.textContent = step.codeHint;
+
+  dom.stageTitle.textContent = 'Карта доставки піци';
+  dom.stagePills.innerHTML = `<span class="stage-pill">fetch()</span><span class="stage-pill">JSON</span>`;
+
+  dom.controlsBody.innerHTML = `
+    <div class="ctrl-section-label">${escapeHtml(step.question)}</div>
+    <div class="btn-stack">
+      ${step.options.map((opt, idx) => `
+        <button type="button" class="big-btn ${state.solved && opt.correct ? 'good' : ''}" data-api-opt="${idx}" ${state.solved ? 'disabled' : ''}>
+          <span class="kbd-chip">${idx + 1}</span>
+          <span>${escapeHtml(opt.label)}<span class="big-btn-sub">${escapeHtml(opt.sub)}</span></span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+
+  dom.stageCanvas.innerHTML = `
+    <div class="map-wrap">${renderMapSvg()}</div>
+    <div class="api-json-box">
+      ${state.lastJson ? `Відповідь сервера (JSON): ${escapeHtml(state.lastJson)}` : 'Очікування API-запиту від сайту піцерії...'}
+    </div>
+  `;
+}
+
+function handleApiChoice(idx) {
+  if (state.solved) return;
+  const step = API_STEPS[TASKS[state.taskIdx].apiIdx];
   const opt = step.options[idx];
   if (!opt) return;
 
-  const btn = dom.optionsList.querySelector(`[data-opt-index="${idx}"]`);
   if (opt.correct) {
-    state.stepSolved = true;
-    state.stars = Math.min(STEPS.length, state.stars + 1);
-    if (step.unlock) state.unlocked[step.unlock] = true;
+    state.solved = true;
+    state.lastJson = step.jsonReply;
+    if (step.id === 'route') state.apiRoute = true;
+    if (step.id === 'weather') state.apiRain = true;
+    if (step.id === 'payment') state.apiDelivered = true;
     playCoin();
-    setBot('happy', opt.feedback, 'success');
-    if (step.unlock === 'apiWidget') {
-      triggerApiRequest(false);
-    }
+    setFeedback(step.successMsg, 'ok');
     saveState();
-    renderStep();
+    renderTask();
   } else {
     playMiss();
-    if (btn) {
-      btn.classList.remove('is-wrong');
-      void btn.offsetWidth;
-      btn.classList.add('is-wrong');
-    }
-    setBot('hint', opt.feedback, 'hint');
+    setFeedback('Цей варіант не підходить для зв’язку із сервісом. Обери потрібний API.', 'warn');
   }
 }
 
-function handlePracticeAction(action) {
-  if (action === 'pick') {
-    const nextGameIdx = (PRESET_GAMES.findIndex((g) => g.id === state.profile.gameId) + 1) % PRESET_GAMES.length;
-    state.profile.gameId = PRESET_GAMES[nextGameIdx].id;
-    state.profile.rulesAccepted = true;
-    state.rulesError = false;
-    state.practice.picked = true;
-    state.previewFeedback = { text: 'Обрано гру та підтверджено правила!', warn: false };
-    playTick();
-    setBot('happy', 'Чудово! Гру обрано, галочку поставлено. Тепер збережи профіль!', 'success');
-  } else if (action === 'save') {
-    handlePreviewSave();
-  } else if (action === 'api') {
-    triggerApiRequest(true);
-  }
-  checkPracticeComplete();
-  saveState();
-  renderStep();
-}
+function renderQaTask() {
+  const fixedCount = QA_TERMINAL_BUGS.filter((b) => state.qaFixed[b.id]).length;
+  const allFixed = fixedCount === QA_TERMINAL_BUGS.length;
 
-function handlePreviewSave() {
-  if (!state.unlocked.submitBtn) return;
-  if (state.unlocked.validation && !state.profile.rulesAccepted) {
-    state.rulesError = true;
-    state.previewFeedback = {
-      text: 'Валідація (required): спочатку постав галочку «Згоден з правилами»!',
-      warn: true
-    };
-    playMiss();
-    setBot('hint', 'Спрацювала валідація! Форма не пустила без галочки правил — постав її і спробуй знову.', 'hint');
-    renderPreview();
-    return;
-  }
+  dom.shiftTag.textContent = 'Урок 25 · Ремонт каси';
+  dom.theoryTitle.textContent = 'Урок 25. Знайди 3 помилки на касі';
+  dom.theoryText.textContent = 'На касі зламалися 3 елементи: пошта пропускає адресу без @, пароль видно звичайними літерами, а кнопка оплати не натискається. Клікни по кожному багу, щоб полагодити.';
+  dom.theoryCode.textContent = 'type="email" · type="password" · <button type="submit">';
 
-  state.rulesError = false;
-  state.profile.savedOnce = true;
-  if (state.unlocked.storage) {
-    try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile));
-    } catch {
-      // Ignore storage error
-    }
-  }
-  state.previewFeedback = {
-    text: state.unlocked.storage
-      ? 'Профіль збережено в localStorage браузера!'
-      : 'Форму успішно відправлено!',
-    warn: false
-  };
-  if (STEPS[state.stepIndex].isPractice) {
-    state.practice.saved = true;
-  }
-  playCoin();
-  setBot('happy', 'Супер! Дані пройшли перевірку і збереглися!', 'success');
-}
+  dom.stageTitle.textContent = 'Термінал каси (QA-перевірка)';
+  dom.stagePills.innerHTML = `<span class="stage-pill">Виправлено: ${fixedCount} / 3</span>`;
 
-function triggerApiRequest(fromPractice) {
-  if (!state.unlocked.apiWidget) return;
-  state.apiFlying = true;
-  playTick();
-  renderPreview();
-
-  setTimeout(() => {
-    state.apiFlying = false;
-    state.apiData = API_RESPONSES[state.apiIndex % API_RESPONSES.length];
-    state.apiIndex += 1;
-    if (fromPractice || STEPS[state.stepIndex].isPractice) {
-      state.practice.apiTested = true;
-      checkPracticeComplete();
-    }
-    playCoin();
-    setBot('cool', `API відповів: ${state.apiData.server}, пінг ${state.apiData.ping}!`, 'success');
-    saveState();
-    renderStep();
-  }, 850);
-}
-
-function checkPracticeComplete() {
-  if (state.practice.picked && state.practice.saved && state.practice.apiTested && !state.stepSolved) {
-    state.stepSolved = true;
-    state.stars = STEPS.length;
-    playSuccess();
-    launchConfetti();
-    setBot('cool', 'Усі 3 тести пройдено! Натискай зелену кнопку, щоб отримати сертифікат!', 'success');
-  }
-}
-
-function renderPreview() {
-  const step = STEPS[state.stepIndex];
-  if (step && step.isQa) {
-    const fixedCount = QA_BUGS.filter((b) => state.qaFixed[b.id]).length;
-    const allFixed = fixedCount === QA_BUGS.length;
-    dom.previewBadges.innerHTML = `<span class="mini-status-pill ${allFixed ? 'green' : ''}">🐞 Виправлено: ${fixedCount} / ${QA_BUGS.length}</span>`;
-    dom.previewStage.innerHTML = `
-      <div class="qa-card ${allFixed ? 'all-fixed' : ''}">
-        <div class="qa-header">
-          <div class="qa-title">🐞 Зламана форма турніру — клікни по багу!</div>
-        </div>
-        ${QA_BUGS.map((bug) => {
-          const done = Boolean(state.qaFixed[bug.id]);
-          return `
-            <button type="button" class="qa-bug-btn ${done ? 'fixed' : ''}" data-qa-bug="${bug.id}">
-              <div class="qa-bug-top">
-                <span>${escapeHtml(bug.fieldLabel)}</span>
-                <span class="qa-badge">${escapeHtml(done ? bug.fixedBadge : bug.brokenBadge)}</span>
-              </div>
-              <div class="qa-field-mock">${escapeHtml(done ? bug.fixedValue : bug.brokenValue)}</div>
-            </button>
-          `;
-        }).join('')}
-      </div>
-    `;
-    return;
-  }
-
-  const badges = [];
-  if (state.unlocked.shell) badges.push('<span class="mini-status-pill">&lt;form&gt;</span>');
-  if (state.unlocked.validation) badges.push('<span class="mini-status-pill green">🛡️ required</span>');
-  if (state.unlocked.storage) badges.push('<span class="mini-status-pill purple">💾 localStorage</span>');
-  if (state.unlocked.apiBadge || state.unlocked.apiWidget) badges.push('<span class="mini-status-pill">🌐 API</span>');
-  dom.previewBadges.innerHTML = badges.join('');
-
-  if (!state.unlocked.shell) {
-    dom.previewStage.innerHTML = `
-      <div class="empty-preview">
-        <div class="empty-preview-icon">🎮</div>
-        <strong>Тут оживе твій «Профіль геймера»</strong>
-        <span>Клікни на правильну картку ліворуч — і форма одразу з’явиться на екрані!</span>
-      </div>
-    `;
-    return;
-  }
-
-  const avatar = PRESET_AVATARS.find((a) => a.id === state.profile.avatarId) || PRESET_AVATARS[0];
-  const avatarBtns = PRESET_AVATARS.map((a) => `
-    <button type="button" class="chip-btn ${a.id === avatar.id ? 'selected' : ''}" data-avatar-id="${a.id}">
-      ${a.emoji} ${escapeHtml(a.label)}
-    </button>
-  `).join('');
-
-  const controlsHtml = state.unlocked.controls ? `
-    <div class="preview-block">
-      <div class="preview-label">Улюблена гра (radio — один варіант):</div>
-      <div class="game-chips">
-        ${PRESET_GAMES.map((g) => `
-          <button type="button" class="chip-btn ${g.id === state.profile.gameId ? 'selected' : ''}" data-game-id="${g.id}">
-            ${g.icon} ${escapeHtml(g.label)}
+  dom.controlsBody.innerHTML = `
+    <div class="ctrl-section-label">Клікай по кнопках нижче або прямо по полях терміналу праворуч:</div>
+    <div class="btn-stack">
+      ${QA_TERMINAL_BUGS.map((bug) => {
+        const done = Boolean(state.qaFixed[bug.id]);
+        return `
+          <button type="button" class="big-btn ${done ? 'good' : ''}" data-qa-id="${bug.id}">
+            <span class="kbd-chip">${done ? '✓' : bug.key}</span>
+            <span>${escapeHtml(bug.label)}<span class="big-btn-sub">${escapeHtml(done ? bug.fixedTag : bug.brokenTag)}</span></span>
           </button>
-        `).join('')}
-      </div>
+        `;
+      }).join('')}
     </div>
-    <div class="preview-block">
-      <button type="button" id="previewRulesBtn" class="rules-toggle ${state.profile.rulesAccepted ? 'checked' : ''} ${state.rulesError ? 'invalid' : ''}">
-        <span>${state.profile.rulesAccepted ? '☑️' : '⬜'}</span>
-        <span>Я погоджуюсь із правилами гри (checkbox${state.unlocked.validation ? ' · required' : ''})</span>
-      </button>
-    </div>
-  ` : '';
+  `;
 
-  const submitHtml = state.unlocked.submitBtn ? `
-    <button type="button" id="previewSubmitBtn" class="preview-submit-btn">
-      💾 Зберегти профіль
-    </button>
-  ` : '';
-
-  const feedbackHtml = state.previewFeedback ? `
-    <div class="preview-feedback ${state.previewFeedback.warn ? 'warn' : ''}">
-      ${escapeHtml(state.previewFeedback.text)}
+  dom.stageCanvas.innerHTML = `
+    <div class="terminal-card ${allFixed ? 'fixed-all' : ''}">
+      <div class="ctrl-section-label">Термінал піцерії</div>
+      ${QA_TERMINAL_BUGS.map((bug) => {
+        const done = Boolean(state.qaFixed[bug.id]);
+        return `
+          <button type="button" class="bug-field-btn ${done ? 'fixed' : ''}" data-qa-id="${bug.id}">
+            <div class="bug-head">
+              <span>${escapeHtml(bug.label)}</span>
+              <span class="bug-tag">${escapeHtml(done ? bug.fixedTag : bug.brokenTag)}</span>
+            </div>
+            <div class="bug-input-mock">${escapeHtml(done ? bug.fixedVal : bug.brokenVal)}</div>
+          </button>
+        `;
+      }).join('')}
     </div>
-  ` : '';
-
-  const apiHtml = state.unlocked.apiWidget ? `
-    <div class="api-card">
-      <div class="api-header">
-        <span class="api-title">🌐 Віджет API · Статус сервера</span>
-        <button type="button" id="previewApiBtn" class="api-btn">
-          🔄 Перевірити сервер (fetch)
-        </button>
-      </div>
-      <div class="api-pipe">
-        <span>Твій сайт</span>
-        <div class="api-track"><div class="api-packet ${state.apiFlying ? 'flying' : ''}"></div></div>
-        <span>Сервер API</span>
-      </div>
-      ${state.apiData ? `
-        <div class="api-result">
-          <span>{ "server": "${escapeHtml(state.apiData.server)}", "ping": "${escapeHtml(state.apiData.ping)}", "status": "${escapeHtml(state.apiData.status)}" }</span>
-        </div>
-      ` : '<div class="api-result">Натисни кнопку вище, щоб відправити API-запит!</div>'}
-    </div>
-  ` : (state.unlocked.apiBadge ? `
-    <div class="api-card">
-      <div class="api-title">🌐 API-міст підготовлено — залишилось додати fetch()!</div>
-    </div>
-  ` : '');
-
-  dom.previewStage.innerHTML = `
-    <div class="gamer-card">
-      <div class="gamer-header">
-        <div class="gamer-identity">
-          <div class="gamer-avatar-big">${avatar.emoji}</div>
-          <div>
-            <div class="gamer-nick">${escapeHtml(avatar.nick)}</div>
-            <div class="gamer-role">Профіль геймера · 10 клас</div>
-          </div>
-        </div>
-      </div>
-      <div class="preview-block">
-        <div class="preview-label">Обери аватар кліком (без клавіатури):</div>
-        <div class="avatar-switch-row">${avatarBtns}</div>
-      </div>
-      ${controlsHtml}
-      ${submitHtml}
-      ${feedbackHtml}
-    </div>
-    ${apiHtml}
   `;
 }
 
-function advanceStep() {
-  const step = STEPS[state.stepIndex];
-  if (step.isPractice) {
+function handleQaClick(bugId) {
+  const bug = QA_TERMINAL_BUGS.find((b) => b.id === bugId);
+  if (!bug) return;
+  if (!state.qaFixed[bugId]) {
+    state.qaFixed[bugId] = true;
+    state.bugsFound += 1;
+    playCoin();
+  } else {
+    playTick();
+  }
+  const allFixed = QA_TERMINAL_BUGS.every((b) => state.qaFixed[b.id]);
+  if (allFixed && !state.solved) {
+    state.solved = true;
+    playSuccess();
+    setFeedback('Усі 3 помилки на касі виправлено. Тисни «Далі» до останнього замовлення.', 'ok');
+  } else {
+    setFeedback(bug.feedback, 'ok');
+  }
+  saveState();
+  renderTask();
+}
+
+function advanceTask() {
+  if (!state.solved) return;
+  if (state.taskIdx >= TASKS.length - 1) {
     state.completed = true;
     saveState();
-    showCertificate();
+    showFinish();
     return;
   }
-  state.stepIndex += 1;
-  state.stepSolved = false;
+  state.taskIdx += 1;
+  state.solved = false;
+  state.size = 'medium';
+  state.toppings = [];
+  state.vipChecked = false;
+  state.baked = false;
+  setFeedback('Нове завдання готове. Клікай по кнопках нижче.');
   playTick();
   saveState();
-  renderStep();
+  renderTask();
 }
 
-function showCertificate() {
-  stopSpeech();
-  const avatar = PRESET_AVATARS.find((a) => a.id === state.profile.avatarId) || PRESET_AVATARS[0];
-  const game = PRESET_GAMES.find((g) => g.id === state.profile.gameId) || PRESET_GAMES[0];
-  dom.certSummary.innerHTML = `
-    <div><strong>Гравець:</strong> ${avatar.emoji} ${escapeHtml(avatar.nick)}</div>
-    <div><strong>Обрана гра:</strong> ${game.icon} ${escapeHtml(game.label)}</div>
-    <div><strong>Опановані теми:</strong> HTML-форми, Валідація, localStorage, API та Практична 5</div>
+function showFinish() {
+  dom.finishStats.innerHTML = `
+    <div>Спечено піц: ${state.pizzasBaked}</div>
+    <div>Знайдено помилок (валідація та QA): ${state.bugsFound}</div>
+    <div>Збережено чеків у localStorage: ${state.cashLog.length}</div>
   `;
-  dom.certOverlay.hidden = false;
+  dom.finishOverlay.hidden = false;
   playSuccess();
   launchConfetti();
 }
 
-function downloadCertificatePng() {
+function downloadCardPng() {
   const canvas = document.createElement('canvas');
   canvas.width = 960;
   canvas.height = 540;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const grad = ctx.createLinearGradient(0, 0, 960, 540);
-  grad.addColorStop(0, '#090e1a');
-  grad.addColorStop(1, '#162033');
-  ctx.fillStyle = grad;
+  ctx.fillStyle = '#090e1a';
   ctx.fillRect(0, 0, 960, 540);
-
-  ctx.strokeStyle = '#22d3ee';
+  ctx.strokeStyle = '#f59e0b';
   ctx.lineWidth = 6;
   ctx.strokeRect(24, 24, 912, 492);
 
-  const avatar = PRESET_AVATARS.find((a) => a.id === state.profile.avatarId) || PRESET_AVATARS[0];
-  const game = PRESET_GAMES.find((g) => g.id === state.profile.gameId) || PRESET_GAMES[0];
-
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#fde68a';
-  ctx.font = 'bold 34px Segoe UI, sans-serif';
-  ctx.fillText('★ ★ ★ ★ ★ ★ ★ ★', 480, 105);
-
   ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 46px Segoe UI, sans-serif';
-  ctx.fillText('СЕРТИФІКАТ: РОБОТУ ВИКОНАНО!', 480, 175);
+  ctx.font = 'bold 44px Segoe UI, sans-serif';
+  ctx.fillText('ПІЦЕРІЯ: ЗМІНУ ЗАВЕРШЕНО', 480, 150);
 
-  ctx.fillStyle = '#67e8f9';
-  ctx.font = 'bold 28px Segoe UI, sans-serif';
-  ctx.fillText(`Веб-майстерня з Байтом · 10 клас`, 480, 230);
-
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '24px Segoe UI, sans-serif';
-  ctx.fillText(`Профіль: ${avatar.nick}  ·  Гра: ${game.label}`, 480, 295);
+  ctx.fillStyle = '#fde68a';
+  ctx.font = 'bold 26px Segoe UI, sans-serif';
+  ctx.fillText('10 клас · Уроки 22–25 (Форми, Валідація, localStorage, API)', 480, 215);
 
   ctx.fillStyle = '#a7f3d0';
-  ctx.font = '22px Segoe UI, sans-serif';
-  ctx.fillText('Уроки 22–25: HTML-форми, Валідація, localStorage, API, Практична 5', 480, 355);
+  ctx.font = '24px Segoe UI, sans-serif';
+  ctx.fillText(`Спечено піц: ${state.pizzasBaked}  ·  Знайдено помилок: ${state.bugsFound}  ·  Чеків у пам’яті: ${state.cashLog.length}`, 480, 295);
 
-  const dateStr = new Date().toLocaleDateString('uk-UA');
   ctx.fillStyle = '#94a3b8';
   ctx.font = '20px Segoe UI, sans-serif';
-  ctx.fillText(`Дата виконання: ${dateStr}`, 480, 445);
+  ctx.fillText(`Дата: ${new Date().toLocaleDateString('uk-UA')}`, 480, 420);
 
-  const link = document.createElement('a');
-  link.download = `sertyfikat-10klas-${avatar.nick}.png`;
-  link.href = canvas.toDataURL('image/png');
-  link.click();
+  const a = document.createElement('a');
+  a.download = 'pizzeria-10klas-done.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
 }
 
 function launchConfetti() {
@@ -648,159 +613,129 @@ function launchConfetti() {
   c.height = window.innerHeight;
   const ctx = c.getContext('2d');
   if (!ctx) return;
-
-  const colors = ['#22d3ee', '#10b981', '#f59e0b', '#a855f7', '#f43f5e'];
-  confettiParticles = Array.from({ length: 70 }, () => ({
+  const colors = ['#f59e0b', '#10b981', '#22d3ee', '#ef4444'];
+  const pts = Array.from({ length: 60 }, () => ({
     x: Math.random() * c.width,
-    y: -20 - Math.random() * 140,
+    y: -20 - Math.random() * 120,
     vx: (Math.random() - 0.5) * 4,
-    vy: 2.5 + Math.random() * 4.5,
+    vy: 2.5 + Math.random() * 4,
     size: 6 + Math.random() * 6,
-    color: colors[Math.floor(Math.random() * colors.length)],
-    rot: Math.random() * Math.PI * 2
+    color: colors[Math.floor(Math.random() * colors.length)]
   }));
-
   if (confettiRaf) cancelAnimationFrame(confettiRaf);
-  function frame() {
+  function loop() {
     ctx.clearRect(0, 0, c.width, c.height);
     let alive = false;
-    for (const p of confettiParticles) {
+    for (const p of pts) {
       p.x += p.vx;
       p.y += p.vy;
-      p.rot += 0.08;
       if (p.y < c.height + 20) alive = true;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.rot);
       ctx.fillStyle = p.color;
-      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-      ctx.restore();
+      ctx.fillRect(p.x, p.y, p.size, p.size * 0.65);
     }
-    if (alive) {
-      confettiRaf = requestAnimationFrame(frame);
-    } else {
-      ctx.clearRect(0, 0, c.width, c.height);
-    }
+    if (alive) confettiRaf = requestAnimationFrame(loop);
+    else ctx.clearRect(0, 0, c.width, c.height);
   }
-  confettiRaf = requestAnimationFrame(frame);
+  confettiRaf = requestAnimationFrame(loop);
 }
 
 function resetGame() {
-  stopSpeech();
-  dom.certOverlay.hidden = true;
-  state = createDefaultState();
+  dom.finishOverlay.hidden = true;
+  state = defaultState();
   try {
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(PROFILE_KEY);
+    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(CASH_LOG_KEY);
   } catch {
     // Ignore
   }
+  setFeedback('Нова зміна почалася. Збери першу піцу для Кота Марселя.');
   playTick();
-  renderStep();
+  renderTask();
 }
 
-// Event delegation
-dom.optionsList.addEventListener('click', (ev) => {
-  const optBtn = ev.target.closest('[data-opt-index]');
-  if (optBtn) {
-    handleQuizOption(Number(optBtn.dataset.optIndex));
+// Events
+dom.controlsBody.addEventListener('click', (ev) => {
+  const sizeBtn = ev.target.closest('[data-size]');
+  if (sizeBtn) {
+    state.size = sizeBtn.dataset.size;
+    playTick();
+    renderTask();
     return;
   }
-  const pracBtn = ev.target.closest('[data-practice-action]');
-  if (pracBtn) {
-    handlePracticeAction(pracBtn.dataset.practiceAction);
+  const topBtn = ev.target.closest('[data-topping]');
+  if (topBtn) {
+    const id = topBtn.dataset.topping;
+    state.toppings = state.toppings.includes(id)
+      ? state.toppings.filter((t) => t !== id)
+      : [...state.toppings, id];
+    playTick();
+    renderTask();
     return;
   }
-  const qaBtn = ev.target.closest('[data-qa-bug]');
+  if (ev.target.closest('[data-vip-check]')) {
+    state.vipChecked = !state.vipChecked;
+    playTick();
+    renderTask();
+    return;
+  }
+  if (ev.target.closest('[data-bake]')) {
+    checkPizzaOrder();
+    return;
+  }
+  const tickBtn = ev.target.closest('[data-ticket-choice]');
+  if (tickBtn) {
+    handleTicketChoice(tickBtn.dataset.ticketChoice);
+    return;
+  }
+  const apiBtn = ev.target.closest('[data-api-opt]');
+  if (apiBtn) {
+    handleApiChoice(Number(apiBtn.dataset.apiOpt));
+    return;
+  }
+  const qaBtn = ev.target.closest('[data-qa-id]');
   if (qaBtn) {
-    handleQaFix(qaBtn.dataset.qaBug);
+    handleQaClick(qaBtn.dataset.qaId);
   }
 });
 
-dom.previewStage.addEventListener('click', (ev) => {
-  const qaBtn = ev.target.closest('[data-qa-bug]');
-  if (qaBtn) {
-    handleQaFix(qaBtn.dataset.qaBug);
-    return;
-  }
-  const avatarBtn = ev.target.closest('[data-avatar-id]');
-  if (avatarBtn) {
-    state.profile.avatarId = avatarBtn.dataset.avatarId;
-    playTick();
-    saveState();
-    renderPreview();
-    return;
-  }
-  const gameBtn = ev.target.closest('[data-game-id]');
-  if (gameBtn) {
-    state.profile.gameId = gameBtn.dataset.gameId;
-    if (STEPS[state.stepIndex].isPractice && state.profile.rulesAccepted) {
-      state.practice.picked = true;
-      checkPracticeComplete();
-    }
-    playTick();
-    saveState();
-    renderStep();
-    return;
-  }
-  if (ev.target.closest('#previewRulesBtn')) {
-    state.profile.rulesAccepted = !state.profile.rulesAccepted;
-    state.rulesError = false;
-    if (STEPS[state.stepIndex].isPractice && state.profile.rulesAccepted) {
-      state.practice.picked = true;
-      checkPracticeComplete();
-    }
-    playTick();
-    saveState();
-    renderStep();
-    return;
-  }
-  if (ev.target.closest('#previewSubmitBtn')) {
-    handlePreviewSave();
-    checkPracticeComplete();
-    saveState();
-    renderStep();
-    return;
-  }
-  if (ev.target.closest('#previewApiBtn')) {
-    triggerApiRequest(STEPS[state.stepIndex].isPractice);
-  }
+dom.stageCanvas.addEventListener('click', (ev) => {
+  const qaBtn = ev.target.closest('[data-qa-id]');
+  if (qaBtn) handleQaClick(qaBtn.dataset.qaId);
 });
 
-dom.nextBtn.addEventListener('click', advanceStep);
-dom.speakBtn.addEventListener('click', speakCurrentStep);
-dom.cardSpeakBtn.addEventListener('click', speakCurrentStep);
-dom.soundBtn.addEventListener('click', () => {
-  toggleMute();
-  dom.soundBtn.textContent = isMuted() ? '🔇' : '🔊';
-});
+dom.nextBtn.addEventListener('click', advanceTask);
 dom.resetBtn.addEventListener('click', resetGame);
 dom.playAgainBtn.addEventListener('click', resetGame);
-dom.downloadCertBtn.addEventListener('click', downloadCertificatePng);
+dom.downloadCardBtn.addEventListener('click', downloadCardPng);
+dom.soundBtn.addEventListener('click', () => {
+  toggleMute();
+  dom.soundBtn.textContent = isMuted() ? 'Звук: вимк' : 'Звук: увімк';
+});
 
-// Keyboard accessibility: 1, 2, 3, Enter/Space, R
 document.addEventListener('keydown', (ev) => {
-  if (!dom.certOverlay.hidden) return;
-  if (ev.key === '1' || ev.key === '2' || ev.key === '3') {
-    const idx = Number(ev.key) - 1;
-    const step = STEPS[state.stepIndex];
-    if (step.isQa) {
-      handleQaFix(QA_BUGS[idx].id);
-    } else if (step.isPractice) {
-      handlePracticeAction(['pick', 'save', 'api'][idx]);
-    } else {
-      handleQuizOption(idx);
-    }
-  } else if ((ev.key === 'Enter' || ev.key === ' ') && !dom.nextRow.hidden) {
+  if (!dom.finishOverlay.hidden) return;
+  const task = TASKS[state.taskIdx];
+  if (ev.key === 'Enter') {
     ev.preventDefault();
-    advanceStep();
-  } else if (ev.key.toLowerCase() === 'r' || ev.key.toLowerCase() === 'к') {
-    speakCurrentStep();
+    if (state.solved) advanceTask();
+    else if (task.kind === 'pizza' || task.kind === 'vip') checkPizzaOrder();
+    return;
+  }
+  const num = Number(ev.key);
+  if (num >= 1 && num <= 5) {
+    if ((task.kind === 'pizza' || task.kind === 'vip') && num <= 3 && !state.solved) {
+      state.size = SIZES[num - 1].id;
+      playTick();
+      renderTask();
+    } else if (task.kind === 'ticket' && num <= 2) {
+      handleTicketChoice(num === 1 ? 'valid' : 'invalid');
+    } else if (task.kind === 'api' && num <= 3) {
+      handleApiChoice(num - 1);
+    } else if (task.kind === 'qa' && num <= 3) {
+      handleQaClick(QA_TERMINAL_BUGS[num - 1].id);
+    }
   }
 });
 
-// Init
-renderStep();
-if (state.completed) {
-  showCertificate();
-}
+renderTask();
+if (state.completed) showFinish();

@@ -1,314 +1,170 @@
-export const STAGES = [
-  { id: 0, short: 'Урок 22', title: 'Елементи форми' },
-  { id: 1, short: 'Урок 23', title: 'Валідація і пам’ять' },
-  { id: 2, short: 'Урок 24', title: 'Що таке API' },
-  { id: 3, short: 'Урок 25', title: 'Практична 5' }
+export const SHIFTS = [
+  { id: 0, label: 'Урок 22', name: 'Збірка піци' },
+  { id: 1, label: 'Урок 23', name: 'Перевірка чеків' },
+  { id: 2, label: 'Урок 24', name: 'Доставка (API)' },
+  { id: 3, label: 'Урок 25', name: 'Ремонт каси' }
 ];
 
-export const PRESET_AVATARS = [
-  { id: 'cyber', emoji: '🤖', label: 'Кібер-Байт', nick: 'ByteHero_10' },
-  { id: 'fox', emoji: '🦊', label: 'Неон-Лис', nick: 'NeonFox_UA' },
-  { id: 'dragon', emoji: '🐉', label: 'Піксель-Дракон', nick: 'PixelDragon' }
+export const SIZES = [
+  { id: 'small', label: 'Мала (25 см)', radius: 74 },
+  { id: 'medium', label: 'Середня (30 см)', radius: 92 },
+  { id: 'large', label: 'Велика (35 см)', radius: 108 }
 ];
 
-export const PRESET_GAMES = [
-  { id: 'minecraft', label: 'Minecraft', icon: '⛏️' },
-  { id: 'valorant', label: 'Valorant', icon: '🎯' },
-  { id: 'rocket', label: 'Rocket League', icon: '🚀' }
+export const TOPPINGS = [
+  { id: 'sauce', label: 'Томатний соус' },
+  { id: 'cheese', label: 'Сир моцарела' },
+  { id: 'pepperoni', label: 'Пепероні' },
+  { id: 'mushrooms', label: 'Гриби' },
+  { id: 'olives', label: 'Оливки' }
 ];
 
-export const API_RESPONSES = [
-  { server: 'EU-Kyiv #1', ping: '18 мс', status: 'Онлайн', tip: 'API приніс свіжий пінг за частку секунди!' },
-  { server: 'EU-West #4', ping: '24 мс', status: 'Онлайн', tip: 'Сервер відповів у форматі JSON без перезавантаження!' },
-  { server: 'UA-Arena #2', ping: '14 мс', status: 'Супер', tip: 'Ось так працюють живі віджети на сучасних сайтах!' }
+export const PIZZA_ORDERS = [
+  {
+    id: 'cat-order',
+    clientName: 'Кіт Марсель',
+    sprite: './assets/bot-cat.png',
+    speech: 'Мені велику піцу: томатний соус, сир і пепероні.',
+    needSize: 'large',
+    needToppings: ['sauce', 'cheese', 'pepperoni'],
+    theoryTitle: 'Урок 22. Елементи форми',
+    theoryText: 'Розмір піци обирають перемикачем radio (можна вибрати лише один варіант). Начинки обирають прапорцями checkbox (можна кілька одразу). Кнопка submit відправляє готове замовлення в піч.',
+    codeHint: '<input type="radio"> · <input type="checkbox"> · <button type="submit">'
+  },
+  {
+    id: 'goose-order',
+    clientName: 'Гусак Степан',
+    sprite: './assets/bot-goose.png',
+    speech: 'Хочу середню піцу: сир, гриби та оливки. Без соусу.',
+    needSize: 'medium',
+    needToppings: ['cheese', 'mushrooms', 'olives'],
+    theoryTitle: 'Урок 22. Практика з формою',
+    theoryText: 'Зверни увагу: цього разу соус не потрібен. Якщо натиснув зайву начинку, просто клікни по ній ще раз, щоб зняти галочку.',
+    codeHint: 'checkbox вмикається і вимикається повторним кліком'
+  }
 ];
 
-export const QA_BUGS = [
+export const VALIDATION_TICKETS = [
+  {
+    id: 't1',
+    client: 'Олена',
+    phone: '+380 67 123 45 67',
+    email: 'olena@ukr.net',
+    pizza: 'Велика з сиром',
+    valid: true,
+    reason: 'Усі поля заповнені правильно. Чек збережено в пам’яті каси (localStorage).'
+  },
+  {
+    id: 't2',
+    client: 'Максим',
+    phone: '+380 50 987 65 43',
+    email: 'maksym.gmail.com',
+    pizza: 'Середня з пепероні',
+    valid: false,
+    reason: 'У пошті немає знака @. Валідація має зупинити таке замовлення.'
+  },
+  {
+    id: 't3',
+    client: '(порожньо)',
+    phone: 'привіт_як_справи',
+    email: 'test@gmail.com',
+    pizza: 'Мала з грибами',
+    valid: false,
+    reason: 'Порожнє ім’я та текст замість номера телефону. Обов’язкові поля (required) не пройшли перевірку.'
+  },
+  {
+    id: 't4',
+    client: 'Данило',
+    phone: '+380 93 444 22 11',
+    email: 'danylo10@gmail.com',
+    pizza: 'Велика з оливками',
+    valid: true,
+    reason: 'Дані коректні. Замовлення додано в журнал каси (localStorage).'
+  }
+];
+
+export const API_STEPS = [
+  {
+    id: 'route',
+    question: 'Кур’єр не знає дороги до клієнта. Який сервіс викличемо через API?',
+    theoryTitle: 'Урок 24. Що таке API',
+    theoryText: 'API передає запит від нашого сайту до іншого сервісу і повертає готову відповідь. Піцерії не треба малювати власну карту світу, вона бере маршрут через API карт.',
+    codeHint: 'fetch("/api/maps/route") -> { distance: "2.4 км", time: "12 хв" }',
+    options: [
+      { label: 'API Карти маршруту', sub: 'Прокладе шлях до будинку клієнта', correct: true },
+      { label: 'Редактор шрифтів CSS', sub: 'Змінює вигляд тексту на сторінці', correct: false },
+      { label: 'Калькулятор знижок', sub: 'Рахує ціну, але не знає доріг', correct: false }
+    ],
+    jsonReply: '{ "service": "maps", "distance": "2.4 км", "eta": "12 хв" }',
+    successMsg: 'Маршрут прокладено. Кур’єр бачить дорогу на карті.'
+  },
+  {
+    id: 'weather',
+    question: 'Треба знати, чи брати термосумку від дощу. Що запитаємо через fetch()?',
+    theoryTitle: 'Урок 24. Запит fetch() та JSON',
+    theoryText: 'Команда fetch() забирає свіжі дані з сервера без перезавантаження сторінки. Відповідь зазвичай приходить у форматі JSON — це простий список пар «ключ: значення».',
+    codeHint: 'fetch("/api/weather") -> { temp: "+14°C", rain: true }',
+    options: [
+      { label: 'Змінити фон сайту', sub: 'Оформлення не знає погоди на вулиці', correct: false },
+      { label: 'API Погоди', sub: 'Поверне температуру та чи є дощ', correct: true },
+      { label: 'Видалити localStorage', sub: 'Очистить журнал збережених чеків', correct: false }
+    ],
+    jsonReply: '{ "service": "weather", "temp": "+14°C", "rain": true }',
+    successMsg: 'Погода отримана: на вулиці дощ, кур’єр взяв вологостійку сумку.'
+  },
+  {
+    id: 'payment',
+    question: 'Залишилось перевірити, чи пройшла онлайн-оплата, і відправити скутер:',
+    theoryTitle: 'Урок 24. Підтвердження оплати',
+    theoryText: 'Платіжний сервіс через API повідомляє піцерії статус оплати. Коли приходить status: "paid", кур’єр може вирушати.',
+    codeHint: 'fetch("/api/pay/status") -> { status: "paid" }',
+    options: [
+      { label: 'Додати заголовок <h2>', sub: 'Звичайний текст не перевіряє гроші', correct: false },
+      { label: 'Перезавантажити комп’ютер', sub: 'Це перерве роботу сайту', correct: false },
+      { label: 'API Оплати', sub: 'Перевірить статус чеку і запустить доставку', correct: true }
+    ],
+    jsonReply: '{ "service": "pay", "status": "paid", "courier": "виїхав" }',
+    successMsg: 'Оплата пройшла. Кур’єр виїхав і вже доставив піцу клієнту.'
+  }
+];
+
+export const QA_TERMINAL_BUGS = [
   {
     id: 'email',
     key: '1',
-    fieldLabel: 'Електронна пошта',
-    brokenValue: 'gamer_ua.gmail.com',
-    fixedValue: 'gamer_ua@gmail.com',
-    brokenBadge: 'Помилка: немає знака @',
-    fixedBadge: 'Виправлено: type="email"',
-    btnTitle: '1. Полагодити пошту (немає знака @)',
-    btnSub: 'Додати перевірку email-адреси',
-    botFeedback: 'Точно! Пошта завжди має містити знак @ — для цього в HTML ставлять type="email".'
+    label: 'Поле пошти клієнта',
+    brokenVal: 'client.gmail.com',
+    fixedVal: 'client@gmail.com',
+    brokenTag: 'Пропускає без @',
+    fixedTag: 'type="email" працює',
+    feedback: 'Виправлено: тепер поле перевіряє наявність знака @.'
   },
   {
     id: 'password',
     key: '2',
-    fieldLabel: 'Пароль гравця',
-    brokenValue: 'SuperSecret123',
-    fixedValue: '••••••••••••••',
-    brokenBadge: 'Помилка: пароль видно всім!',
-    fixedBadge: 'Виправлено: type="password"',
-    btnTitle: '2. Сховати пароль за крапочками',
-    btnSub: 'Увімкнути type="password" для безпеки',
-    botFeedback: 'Супер! Тепер пароль схований за крапочками, і ніхто не підгледить його на екрані.'
+    label: 'Пароль касира',
+    brokenVal: 'pizza2026',
+    fixedVal: '•••••••••',
+    brokenTag: 'Пароль видно відкрито',
+    fixedTag: 'type="password" приховує',
+    feedback: 'Виправлено: пароль сховано за крапочками.'
   },
   {
-    id: 'button',
+    id: 'submit',
     key: '3',
-    fieldLabel: 'Кнопка відправки',
-    brokenValue: '🚫 Зареєструватись (не натискається)',
-    fixedValue: '✅ Зареєструватись (працює!)',
-    brokenBadge: 'Помилка: кнопка заблокована',
-    fixedBadge: 'Виправлено: робочий submit',
-    btnTitle: '3. Полагодити кнопку «Зареєструватись»',
-    btnSub: 'Увімкнути відправку форми без втрати даних',
-    botFeedback: 'Молодець! Кнопка знову працює і не губить дані форми.'
+    label: 'Кнопка «Оплатити»',
+    brokenVal: 'Оплатити (не реагує)',
+    fixedVal: 'Оплатити (працює)',
+    brokenTag: 'Кнопка заблокована',
+    fixedTag: 'type="submit" активний',
+    feedback: 'Виправлено: кнопка знову приймає замовлення.'
   }
 ];
 
-export const STEPS = [
-  {
-    id: 'form-container',
-    stage: 0,
-    lessonTag: 'Урок 22 · Елементи форми',
-    theoryTitle: 'Навіщо сайту потрібна форма?',
-    theoryText:
-      'HTML-форма — це спеціальний контейнер на сторінці, який збирає вибір користувача в одному місці. Усередині тега <form> живуть поля, перемикачі та кнопки.',
-    theoryCode: '<form> ... елементи профілю ... </form>',
-    question: 'З чого почнемо збирати сторінку «Профіль геймера»?',
-    botPrompt: 'Привіт! Я Байт. Клікни на правильну картку — і праворуч одразу оживе твоя сторінка!',
-    unlock: 'shell',
-    options: [
-      {
-        label: 'Додати контейнер форми <form> з вибором аватара',
-        sub: 'Основа для всіх полів анкети',
-        correct: true,
-        feedback: 'Супер! Картка <form> з’явилася праворуч. Тепер у неї є куди складати дані!'
-      },
-      {
-        label: 'Додати лише звичайний заголовок <h1> без форми',
-        sub: 'Просто текст без взаємодії',
-        correct: false,
-        feedback: 'Заголовок гарний, але він не вміє збирати вибір гравця. Спробуй контейнер <form>!'
-      },
-      {
-        label: 'Вставити порожню картинку <img>',
-        sub: 'Картинка не приймає відповіді',
-        correct: false,
-        feedback: 'Картинка лише показує зображення, а нам потрібен контейнер форми <form>. Спробуй ще раз!'
-      }
-    ]
-  },
-  {
-    id: 'form-controls',
-    stage: 0,
-    lessonTag: 'Урок 22 · Перемикачі та галочки',
-    theoryTitle: 'Чим відрізняються radio та checkbox?',
-    theoryText:
-      'Перемикачі (radio) дозволяють обрати лише один варіант — наприклад, головну гру. Прапорець (checkbox) — це галочка «Так / Ні», наприклад згода з правилами.',
-    theoryCode: '<input type="radio">  та  <input type="checkbox">',
-    question: 'Додай у профіль вибір улюбленої гри та галочку згоди з правилами:',
-    botPrompt: 'Обери картку, де є вибір однієї гри і прапорець-галочка!',
-    unlock: 'controls',
-    options: [
-      {
-        label: 'Поле для введення пароля <input type="password">',
-        sub: 'Ховає символи зірочками',
-        correct: false,
-        feedback: 'Пароль нам тут не потрібен — краще додати вибір гри та галочку правил!'
-      },
-      {
-        label: 'Кнопки вибору гри (radio) + галочка правил (checkbox)',
-        sub: 'Можна клікнути гру і поставити галочку',
-        correct: true,
-        feedback: 'Точно в ціль! Подивись праворуч — тепер у формі є вибір гри й прапорець правил.'
-      },
-      {
-        label: 'Просто список тексту <ul> без кнопок',
-        sub: 'На нього не можна натиснути',
-        correct: false,
-        feedback: 'Звичайний список не дозволяє зробити вибір. Обери варіант із radio та checkbox!'
-      }
-    ]
-  },
-  {
-    id: 'form-button',
-    stage: 0,
-    lessonTag: 'Урок 22 · Кнопка відправки',
-    theoryTitle: 'Як завершити заповнення форми?',
-    theoryText:
-      'Щоб сайт зрозумів, що ти закінчив вибір, у формі ставлять кнопку відправки <button type="submit">. Після кліку на неї браузер обробляє дані.',
-    theoryCode: '<button type="submit">Зберегти профіль</button>',
-    question: 'Який елемент додамо внизу форми, щоб зберегти вибір гравця?',
-    botPrompt: 'Форма майже готова — не вистачає головної кнопки!',
-    unlock: 'submitBtn',
-    options: [
-      {
-        label: 'Тег переносу рядка <br>',
-        sub: 'Просто робить відступ',
-        correct: false,
-        feedback: '<br> лише переносить текст на новий рядок. Нам потрібна кнопка <button>!'
-      },
-      {
-        label: 'Посилання на інший сайт <a>',
-        sub: 'Перекидає на іншу сторінку',
-        correct: false,
-        feedback: 'Посилання просто відкриє іншу сторінку, але не збереже форму. Обери <button>!'
-      },
-      {
-        label: 'Кнопку відправки <button type="submit">',
-        sub: 'Запускає перевірку й збереження форми',
-        correct: true,
-        feedback: 'Є контакт! Кнопка «Зберегти профіль» на місці. Перший урок пройдено!'
-      }
-    ]
-  },
-  {
-    id: 'validation-required',
-    stage: 1,
-    lessonTag: 'Урок 23 · Валідація форми',
-    theoryTitle: 'Що таке валідація даних?',
-    theoryText:
-      'Валідація — це автоматична перевірка форми перед відправкою. Якщо додати атрибут required, браузер не пропустить порожнє поле і сам підкаже, що треба обрати.',
-    theoryCode: '<input type="checkbox" required>',
-    question: 'Що станеться, якщо гравець забуде поставити галочку правил, а ми увімкнули валідацію?',
-    botPrompt: 'Час захистити форму від порожніх даних!',
-    unlock: 'validation',
-    options: [
-      {
-        label: 'Комп’ютер одразу перезавантажиться',
-        sub: 'Ні, браузер так не робить',
-        correct: false,
-        feedback: 'Спокійно, комп’ютер не перезавантажиться! Валідація просто показує дружню підказку.'
-      },
-      {
-        label: 'Форма покаже підказку і не дасть зберегти порожні дані',
-        sub: 'Атрибут required захищає форму',
-        correct: true,
-        feedback: 'Правильно! Бачиш щит валідації праворуч? Тепер порожня форма не пройде!'
-      },
-      {
-        label: 'Нічого не станеться — збережеться порожній профіль',
-        sub: 'Так буває лише БЕЗ валідації',
-        correct: false,
-        feedback: 'Так буває без перевірки, а з required браузер зупинить відправку й підкаже помилку!'
-      }
-    ]
-  },
-  {
-    id: 'storage-local',
-    stage: 1,
-    lessonTag: 'Урок 23 · Збереження даних',
-    theoryTitle: 'Як сайт «пам’ятає» твій профіль?',
-    theoryText:
-      'У браузері є власна «кишенька пам’яті» — localStorage. Якщо зберегти туди дані форми, вони не зникнуть навіть після оновлення сторінки.',
-    theoryCode: 'localStorage.setItem("gamerProfile", data)',
-    question: 'Підключимо пам’ять браузера до нашої форми — що оберемо?',
-    botPrompt: 'Без пам’яті профіль зникне після оновлення. Обери правильний інструмент!',
-    unlock: 'storage',
-    options: [
-      {
-        label: 'Зберегти дані профілю в localStorage',
-        sub: 'Пам’ять браузера для твого профілю',
-        correct: true,
-        feedback: 'Клас! Значок пам’яті localStorage увімкнувся — тепер твій вибір не загубиться!'
-      },
-      {
-        label: 'Змінити колір фону через CSS background',
-        sub: 'Це лише оформлення, не пам’ять',
-        correct: false,
-        feedback: 'CSS відповідає за красу, але не зберігає дані. Шукай localStorage!'
-      },
-      {
-        label: 'Видалити форму зі сторінки',
-        sub: 'Тоді не буде що зберігати',
-        correct: false,
-        feedback: 'Якщо видалити форму, профіль зникне. Оберімо збереження в localStorage!'
-      }
-    ]
-  },
-  {
-    id: 'api-meaning',
-    stage: 2,
-    lessonTag: 'Урок 24 · Прикладний програмний інтерфейс',
-    theoryTitle: 'Що таке API простими словами?',
-    theoryText:
-      'API (Application Programming Interface) — це як офіціант у кафе. Твій сайт передає йому запит («Який зараз пінг сервера?»), а API приносить готову відповідь від іншого сервера.',
-    theoryCode: 'Твій сайт  ──▶  API  ──▶  Ігровий сервер',
-    question: 'Для чого наш «Профіль геймера» буде використовувати API?',
-    botPrompt: 'Уяви офіціанта між твоїм сайтом і сервером. Для чого він потрібен?',
-    unlock: 'apiBadge',
-    options: [
-      {
-        label: 'Щоб малювати шрифти на сторінці',
-        sub: 'Для шрифтів є CSS',
-        correct: false,
-        feedback: 'Шрифти налаштовує CSS, а API потрібен для обміну даними із сервером!'
-      },
-      {
-        label: 'Щоб вимикати звук на комп’ютері',
-        sub: 'Це робить операційна система',
-        correct: false,
-        feedback: 'Ні, API в інтернеті потрібен для отримання даних від інших програм і серверів!'
-      },
-      {
-        label: 'Щоб отримувати свіжі дані із зовнішнього сервера (пінг і статус)',
-        sub: 'Обмін даними між сайтом і сервером',
-        correct: true,
-        feedback: 'Бінго! API з’єднує наш сайт із сервером, як надійний міст!'
-      }
-    ]
-  },
-  {
-    id: 'api-fetch',
-    stage: 2,
-    lessonTag: 'Урок 24 · Запит fetch() та JSON',
-    theoryTitle: 'Як сайт відправляє запит до API?',
-    theoryText:
-      'У JavaScript для цього є команда fetch(). Вона «біжить» на сервер і приносить відповідь у зручному форматі JSON (набір пар «ключ: значення»), не перезавантажуючи сторінку.',
-    theoryCode: 'fetch("/api/server-status").then(r => r.json())',
-    question: 'Підключимо кнопку «Перевірити сервер (API)» за допомогою правильної команди:',
-    botPrompt: 'Обери команду JavaScript, яка відправляє запит на сервер!',
-    unlock: 'apiWidget',
-    options: [
-      {
-        label: 'Показати спливаюче вікно alert("Привіт")',
-        sub: 'Просто повідомлення, без сервера',
-        correct: false,
-        feedback: 'alert() лише показує табличку, але не зв’язується із сервером. Обери fetch()!'
-      },
-      {
-        label: 'Викликати fetch() і показати JSON-відповідь у віджеті',
-        sub: 'Отримує пінг і статус сервера без перезавантаження',
-        correct: true,
-        feedback: 'Дивись праворуч — пакет полетів на сервер і приніс живий статус! Ти розібрався з API!'
-      },
-      {
-        label: 'Додати ще один заголовок <h2>',
-        sub: 'Статичний текст не робить запит',
-        correct: false,
-        feedback: 'Заголовок не вміє ходити на сервер по дані. Потрібна команда fetch()!'
-      }
-    ]
-  },
-  {
-    id: 'pr5-qa-bugs',
-    stage: 3,
-    lessonTag: 'Урок 25 · QA-тестувальник',
-    theoryTitle: 'Знайди та виправ 3 помилки у формі!',
-    theoryText:
-      'Справжній тестувальник (QA) перевіряє, чи безпечна форма: чи є @ у пошті, чи схований пароль за крапочками та чи працює кнопка відправки.',
-    theoryCode: 'type="email"  ·  type="password"  ·  <button type="submit">',
-    question: 'Клікни на кожну з 3 помилок (праворуч на зламаній формі або кнопками 1–3 нижче):',
-    botPrompt: 'Ой! На сусідньому сайті зламалася форма реєстрації. Допоможи знайти й виправити 3 баги!',
-    isQa: true
-  },
-  {
-    id: 'pr5-live-test',
-    stage: 3,
-    lessonTag: 'Урок 25 · Практична робота 5',
-    theoryTitle: 'Твоя інтерактивна сторінка готова — перевір її в дії!',
-    theoryText:
-      'Ти зібрав справжній «Профіль геймера» з формою, валідацією, пам’яттю localStorage та API. Виконай 3 швидкі кліки в прев’ю праворуч (або кнопками нижче), щоб протестувати роботу!',
-    theoryCode: 'Крок 1: Обери гру + галочку · Крок 2: Збережи · Крок 3: Перевір API',
-    question: 'Протестуй усі 3 можливості своєї сторінки (клікай прямо по кнопках нижче або у прев’ю):',
-    botPrompt: 'Фінальний тест! Натискай по черзі 1, 2, 3 — і дивись, як оживає твоя сторінка!',
-    isPractice: true
-  }
-];
+export const FINAL_VIP_ORDER = {
+  clientName: 'Привид Каспер',
+  sprite: './assets/bot-ghost.png',
+  speech: 'Останнє замовлення на сьогодні: мала піца, соус, сир і гриби. І не забудь галочку перевірки.',
+  needSize: 'small',
+  needToppings: ['sauce', 'cheese', 'mushrooms']
+};

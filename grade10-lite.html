@@ -3,131 +3,100 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Веб-майстерня з Байтом · 10 клас</title>
-  <link rel="icon" type="image/png" href="./assets/bot-idle.png">
+  <title>Піцерія: приймай замовлення · 10 клас</title>
+  <link rel="icon" type="image/png" href="./assets/bot-cat.png">
   <link rel="stylesheet" href="./css/tokens.css?v=10">
-  <link rel="stylesheet" href="./css/grade10-lite.css?v=2">
+  <link rel="stylesheet" href="./css/grade10-lite.css?v=3">
 </head>
 <body>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
 
-  <div class="lite-shell">
-    <!-- Top HUD -->
-    <header class="lite-hud">
-      <div class="lite-brand">
-        <img class="lite-brand-avatar" src="./assets/bot-happy.png" alt="Байт">
+  <div class="game-shell">
+    <header class="game-hud">
+      <div class="game-brand">
+        <img class="brand-avatar" src="./assets/bot-cat.png" alt="Шеф-кіт">
         <div>
-          <h1 class="lite-brand-title">Веб-майстерня з Байтом</h1>
-          <span class="lite-brand-sub">10 клас · Форми, валідація та API</span>
+          <h1 class="brand-title">Піцерія: приймай замовлення</h1>
+          <span class="brand-sub">10 клас · Форми, валідація, localStorage та API</span>
         </div>
       </div>
 
-      <nav class="stage-bar" id="stageBar" aria-label="Етапи уроків"></nav>
+      <nav class="shift-bar" id="shiftBar" aria-label="Зміни гри"></nav>
 
-      <div class="hud-actions">
-        <div class="star-pill" title="Зібрані зірочки">
-          <span aria-hidden="true">⭐</span>
-          <span id="starCount">0</span>
-          <span class="star-total" id="starTotal">/ 9</span>
+      <div class="hud-right-tools">
+        <div class="score-badge" title="Виконані завдання">
+          <span id="doneCount">0</span> / <span id="totalCount">11</span>
         </div>
-        <button id="speakBtn" class="hud-action-btn btn-speak" type="button" title="Прочитати вголос (клавіша R)">
-          <span aria-hidden="true">🗣️</span>
-          <span id="speakBtnLabel">Озвучити</span>
+        <button id="soundBtn" class="tool-btn" type="button" title="Увімкнути або вимкнути звуки">
+          Звук: увімк
         </button>
-        <button id="soundBtn" class="hud-action-btn" type="button" title="Увімкнути або вимкнути звуки" aria-label="Звукові ефекти">
-          🔊
-        </button>
-        <button id="resetBtn" class="hud-action-btn" type="button" title="Почати спочатку">
-          ↺ Спочатку
+        <button id="resetBtn" class="tool-btn" type="button" title="Почати зміну спочатку">
+          Спочатку
         </button>
       </div>
     </header>
 
-    <!-- Main 2-column workspace -->
-    <main class="lite-main">
-      <!-- Left: Bot + Theory + Big choice buttons -->
-      <section class="learn-panel" aria-live="polite">
-        <div class="bot-banner">
-          <div class="bot-avatar-wrap">
-            <img id="botImg" class="bot-img" src="./assets/bot-idle.png" alt="Робот Байт">
+    <main class="game-main">
+      <!-- Left: Short theory + Big interactive game controls -->
+      <section class="control-panel" aria-live="polite">
+        <div class="theory-box">
+          <div class="theory-head">
+            <h2 class="theory-title" id="theoryTitle"></h2>
+            <span class="shift-tag" id="shiftTag"></span>
           </div>
-          <div class="bot-speech" id="botSpeech">
-            Привіт! Я Байт. Клікай на великі кнопки — і твоя сторінка оживе!
-          </div>
+          <p class="theory-text" id="theoryText"></p>
+          <code class="theory-code" id="theoryCode"></code>
         </div>
 
-        <article class="theory-card" id="theoryCard">
-          <div class="theory-top">
-            <span class="lesson-badge" id="lessonTag">Урок 22</span>
-            <button id="cardSpeakBtn" class="mini-speak-btn" type="button" title="Прочитати цю картку">
-              🔊 Прочитати
-            </button>
-          </div>
-          <h2 class="theory-title" id="theoryTitle">Навіщо сайту потрібна форма?</h2>
-          <p class="theory-text" id="theoryText"></p>
-          <div class="theory-code-box">
-            <span class="code-pill-label">Як це виглядає в коді:</span>
-            <code class="theory-code" id="theoryCode"></code>
-          </div>
-        </article>
+        <div class="feedback-bar" id="feedbackBar">
+          Обирай кнопки нижче мишею або клавішами 1–5.
+        </div>
 
-        <div class="task-zone">
-          <h3 class="task-question" id="taskQuestion"></h3>
-          <div class="options-list" id="optionsList" role="group" aria-label="Варіанти відповіді"></div>
-          <div class="next-row" id="nextRow" hidden>
-            <button id="nextBtn" class="next-btn" type="button">
-              <span>Далі до наступного кроку</span>
-              <span class="key-badge">Enter</span>
-            </button>
-          </div>
+        <div class="controls-body" id="controlsBody"></div>
+
+        <div class="next-wrap" id="nextWrap" hidden>
+          <button id="nextBtn" class="btn-next" type="button">
+            <span id="nextBtnText">Далі</span>
+            <span class="kbd-chip">Enter</span>
+          </button>
         </div>
       </section>
 
-      <!-- Right: Live Interactive Preview "Профіль геймера" -->
-      <aside class="preview-panel" aria-label="Живе прев’ю сторінки">
-        <div class="preview-topbar">
-          <div class="browser-dots" aria-hidden="true">
-            <span class="dot dot-red"></span>
-            <span class="dot dot-amber"></span>
-            <span class="dot dot-green"></span>
-          </div>
-          <div class="browser-url">gamer-profile.ua · Жива сторінка</div>
-          <div class="preview-badges" id="previewBadges"></div>
+      <!-- Right: Live Game Viewport (Kitchen / Cash Register / Delivery Map / Terminal) -->
+      <section class="stage-panel" aria-label="Ігровий екран">
+        <div class="stage-header">
+          <span class="stage-title" id="stageTitle">Кухня піцерії</span>
+          <div class="stage-pills" id="stagePills"></div>
         </div>
-
-        <div class="preview-stage" id="previewStage">
-          <!-- Rendered dynamically by grade10-lite.js -->
-        </div>
-      </aside>
+        <div class="stage-canvas" id="stageCanvas"></div>
+      </section>
     </main>
 
-    <footer class="lite-footer">
-      <span>Керування без клавіатури: клікай по великих кнопках або натискай клавіші <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>, <kbd>Enter</kbd> (Далі), <kbd>R</kbd> (Озвучити).</span>
+    <footer class="game-footer">
+      Керування без друку: клік по великих кнопках або клавіші <kbd>1</kbd>–<kbd>5</kbd> та <kbd>Enter</kbd>.
     </footer>
   </div>
 
-  <!-- Completion Certificate Overlay -->
-  <div id="certOverlay" class="cert-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="certHeading">
-    <div class="cert-card">
-      <div class="cert-glow" aria-hidden="true"></div>
-      <img class="cert-bot" src="./assets/bot-cool.png" alt="Щасливий Байт">
-      <div class="cert-stars" aria-hidden="true">⭐⭐⭐⭐⭐⭐⭐⭐⭐</div>
-      <h2 id="certHeading" class="cert-title">Роботу виконано!</h2>
-      <p class="cert-sub" id="certSub">
-        Ти зібрав інтерактивну сторінку «Профіль геймера», опанував HTML-форми, валідацію, localStorage та API!
+  <!-- Completion Dialog -->
+  <div id="finishOverlay" class="finish-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="finishHeading">
+    <div class="finish-card">
+      <img class="finish-img" src="./assets/bot-cool.png" alt="Завершення зміни">
+      <h2 id="finishHeading" class="finish-title">Зміну завершено</h2>
+      <p class="finish-text">
+        Усі замовлення прийнято, чеки перевірено, доставку через API запущено, а касу полагоджено.
       </p>
-      <div class="cert-summary" id="certSummary"></div>
-      <div class="cert-actions">
-        <button id="downloadCertBtn" class="cert-btn cert-btn-primary" type="button">
-          🖼️ Зберегти сертифікат (PNG)
+      <div class="finish-stats" id="finishStats"></div>
+      <div class="finish-actions">
+        <button id="downloadCardBtn" class="action-primary" type="button">
+          Зберегти картку проходження (PNG)
         </button>
-        <button id="playAgainBtn" class="cert-btn cert-btn-secondary" type="button">
-          ↺ Пройти ще раз
+        <button id="playAgainBtn" class="action-secondary" type="button">
+          Грати ще раз
         </button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="./js/grade10-lite.js?v=2"></script>
+  <script type="module" src="./js/grade10-lite.js?v=3"></script>
 </body>
 </html>
