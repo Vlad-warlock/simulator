@@ -33,6 +33,9 @@ const dom = {
   shiftBar: document.getElementById('shiftBar'),
   doneCount: document.getElementById('doneCount'),
   totalCount: document.getElementById('totalCount'),
+  cheatBtn: document.getElementById('cheatBtn'),
+  cheatOverlay: document.getElementById('cheatOverlay'),
+  closeCheatBtn: document.getElementById('closeCheatBtn'),
   soundBtn: document.getElementById('soundBtn'),
   resetBtn: document.getElementById('resetBtn'),
   theoryTitle: document.getElementById('theoryTitle'),
@@ -707,12 +710,27 @@ dom.nextBtn.addEventListener('click', advanceTask);
 dom.resetBtn.addEventListener('click', resetGame);
 dom.playAgainBtn.addEventListener('click', resetGame);
 dom.downloadCardBtn.addEventListener('click', downloadCardPng);
+dom.cheatBtn.addEventListener('click', () => {
+  dom.cheatOverlay.hidden = false;
+  playTick();
+});
+dom.closeCheatBtn.addEventListener('click', () => {
+  dom.cheatOverlay.hidden = true;
+  playTick();
+});
+dom.cheatOverlay.addEventListener('click', (ev) => {
+  if (ev.target === dom.cheatOverlay) dom.cheatOverlay.hidden = true;
+});
 dom.soundBtn.addEventListener('click', () => {
   toggleMute();
   dom.soundBtn.textContent = isMuted() ? 'Звук: вимк' : 'Звук: увімк';
 });
 
 document.addEventListener('keydown', (ev) => {
+  if (!dom.cheatOverlay.hidden) {
+    if (ev.key === 'Escape') dom.cheatOverlay.hidden = true;
+    return;
+  }
   if (!dom.finishOverlay.hidden) return;
   const task = TASKS[state.taskIdx];
   if (ev.key === 'Enter') {

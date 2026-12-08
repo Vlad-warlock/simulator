@@ -6,7 +6,7 @@
   <title>Піцерія: приймай замовлення · 10 клас</title>
   <link rel="icon" type="image/png" href="./assets/bot-cat.png">
   <link rel="stylesheet" href="./css/tokens.css?v=10">
-  <link rel="stylesheet" href="./css/grade10-lite.css?v=4">
+  <link rel="stylesheet" href="./css/grade10-lite.css?v=5">
 </head>
 <body>
   <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
@@ -27,6 +27,9 @@
         <div class="score-badge" title="Виконані завдання">
           <span id="doneCount">0</span> / <span id="totalCount">11</span>
         </div>
+        <button id="cheatBtn" class="tool-btn tool-btn-accent" type="button">
+          Шпаргалка
+        </button>
         <button id="soundBtn" class="tool-btn" type="button" title="Увімкнути або вимкнути звуки">
           Звук: увімк
         </button>
@@ -97,6 +100,38 @@
     </div>
   </div>
 
-  <script type="module" src="./js/grade10-lite.js?v=4"></script>
+  <!-- Theory Cheat-Sheet Dialog -->
+  <div id="cheatOverlay" class="finish-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="cheatHeading">
+    <div class="cheat-card">
+      <div class="cheat-head">
+        <h2 id="cheatHeading" class="cheat-title">Шпаргалка: уроки 22–25 (10 клас)</h2>
+        <button id="closeCheatBtn" class="tool-btn" type="button">Закрити (Esc)</button>
+      </div>
+      <div class="cheat-grid">
+        <article class="cheat-item">
+          <h3>Урок 22. Елементи форми</h3>
+          <p>Форма <code>&lt;form&gt;</code> збирає дані користувача (реєстрація, замовлення піци, пошук).</p>
+          <p><code>radio</code> — обрати лише один варіант (розмір піци). <code>checkbox</code> — галочка, можна кілька (начинки). <code>submit</code> — кнопка відправки.</p>
+        </article>
+        <article class="cheat-item">
+          <h3>Урок 23. Валідація та збереження</h3>
+          <p>Валідація — перевірка полів перед відправкою. Червона рамка означає помилку: порожнє поле (<code>required</code>) або пошта без <code>@</code> (<code>type="email"</code>).</p>
+          <p><code>localStorage</code> зберігає дані у браузері на цьому ПК. База даних на сервері надійніша, бо працює з будь-якого пристрою і не зникне після очищення браузера.</p>
+        </article>
+        <article class="cheat-item">
+          <h3>Урок 24. API</h3>
+          <p>API — посередник між програмами: сайт просить дані через <code>fetch()</code>, а інший сервіс повертає відповідь у форматі <code>JSON</code>.</p>
+          <p>Приклади з життя: карта доставки на сайті піцерії, прогноз погоди, курс валют, вхід через Google, онлайн-оплата.</p>
+        </article>
+        <article class="cheat-item">
+          <h3>Урок 25. Безпека та налагодження</h3>
+          <p>Пароль роблять через <code>type="password"</code>, щоб він ховався за крапочками і ніхто не підгледів його на екрані чи в адресному рядку.</p>
+          <p>Якщо після натискання кнопки сторінка перезавантажилась і дані зникли — форма не обробила подію <code>submit</code> і не зберегла вибір.</p>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/grade10-lite.js?v=5"></script>
 </body>
 </html>

@@ -124,6 +124,84 @@ html, body {
   background: var(--bg-card-hover);
 }
 
+.tool-btn-accent {
+  border-color: var(--accent-cyan);
+  background: rgba(34, 211, 238, 0.14);
+  color: #e0f2fe;
+}
+
+.cheat-card {
+  max-width: 920px;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #101828;
+  border: 2px solid var(--accent-cyan);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cheat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cheat-title {
+  margin: 0;
+  font-size: 1.3rem;
+  color: #f8fafc;
+}
+
+.cheat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cheat-item {
+  background: #162033;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cheat-item h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #fde68a;
+}
+
+.cheat-item p {
+  margin: 0;
+  font-size: 0.96rem;
+  color: #e2e8f0;
+  line-height: 1.5;
+}
+
+.cheat-item code {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #0c1322;
+  color: #67e8f9;
+}
+
+@media (max-width: 800px) {
+  .cheat-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 button:focus-visible {
   outline: 3px solid var(--accent-amber);
   outline-offset: 2px;
