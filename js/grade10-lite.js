@@ -7,7 +7,7 @@ import {
   API_STEPS,
   QA_TERMINAL_BUGS,
   FINAL_VIP_ORDER
-} from './grade10-lite-data.js';
+} from './grade10-lite-data.js?v=4';
 import { escapeHtml } from './utils.js';
 import { playCoin, playSuccess, playTick, playMiss, toggleMute, isMuted } from './sound.js';
 
